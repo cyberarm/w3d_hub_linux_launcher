@@ -30,6 +30,10 @@ module W3DHubLauncher
             end
           end
 
+          unless Dir.exist?(CACHE_PATH)
+            FileUtils.mkdir_p(CACHE_PATH)
+          end
+
           # FIXME: Ask worker to start websocket connections...
           # WORKER.connect
 
