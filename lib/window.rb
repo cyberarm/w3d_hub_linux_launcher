@@ -3,6 +3,9 @@ module W3DHubLauncher
     def setup
       self.show_cursor = true
       self.caption = format("%s | v%s (%s)", NAME, VERSION, VERSION_NAME) # "Cyberarm's W3D Hub Linux Launcher | v2.0.0 alpha"
+      self.update_interval = 0.0 # We'll manage this ourselves
+
+      @update_interval_float = (1.0 / 60) # 60 ticks per seconds
 
       @main_thread_queue = []
 
@@ -67,7 +70,9 @@ module W3DHubLauncher
 
       super
 
-      sleep 0.001
+      # Free up CPU time for other threads, favoring UI over background work.
+      frame_dt_error = @update_interval_float - dt
+      sleep frame_dt_error if frame_dt_error.positive?
     end
 
     def add_to_queue(block)
