@@ -24,6 +24,10 @@ module W3DHubLauncher
           @type == "Patch"
         end
 
+        def full_and_patch?
+          patch? && @files.any?(&:full_and_patch?)
+        end
+
         def full?
           @type == "Full"
         end
@@ -64,6 +68,10 @@ module W3DHubLauncher
             end
 
             @version = version ? Gem::Version.new(version) : nil
+          end
+
+          def version?
+            @version
           end
 
           def removed?
