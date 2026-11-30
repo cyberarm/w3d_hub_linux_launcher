@@ -295,8 +295,8 @@ module W3DHubLauncher
         end
 
       rescue JSON::ParserError => e
-        puts "This should never happen!?!?!"
-        pp data, payload
+        # puts "This should never happen!?!?!"
+        # pp data, payload
       end
 
     rescue Errno::EWOULDBLOCK
