@@ -5,8 +5,9 @@ module W3DHubLauncher
 
     STAGE_FETCH_MANIFEST = 1
     STAGE_VERIFY_FILES = 2
-    STAGE_DOWNLOAD_FILES = 3
-    STAGE_INSTALL_FILES = 4
+    STAGE_VERIFY_PACKAGES = 3
+    STAGE_DOWNLOAD_PACKAGES = 4
+    STAGE_INSTALL_FILES = 5
     STAGE_MAX = STAGE_INSTALL_FILES
 
     IndexedFile = Data.define(:type, :path)
@@ -166,6 +167,8 @@ module W3DHubLauncher
 
         next unless File.exist?(file_path) # && !File.directory?(file_path)
 
+        update_stage_progress(label: "Verifying files (#{i + 1} / #{@manifest_files.size})", fraction: (i.to_f + 1) / @manifest_files.size)
+
         puts "verifying #{file_path}..."
         key = @verification_data.key(file.name)
         verification_data = @force_verification ? nil : @verification_data.unchanged?(key, checksum: file.checksum, file_path: file_path)
@@ -194,8 +197,6 @@ module W3DHubLauncher
         else
           puts "  failed verification:#{file.version}"
         end
-
-        update_stage_progress(label: "Verifying files (#{i + 1} / #{@manifest_files.size})", fraction: (i.to_f + 1) / @manifest_files.size)
       end
 
       update_stage_progress(label: "Verified files.", fraction: 1.0)
@@ -204,7 +205,7 @@ module W3DHubLauncher
     end
 
     def fetch_packages
-      update_stage_progress(label: "Downloading packages...", fraction: 0.0)
+      update_stage_progress(label: "Verifying packages...", fraction: 0.0)
 
       required_packages = {}
       @required_manifest_files.each do |file|
@@ -242,12 +243,13 @@ module W3DHubLauncher
 
       @packages = manifest_packages
 
-      # FIXME: We should include packages in verification step so once we reach the downloading stage
-      #        we don't halt everything to verify package files and have a stable download size report
+      packages_partially_valid_at = {}
       total_data_to_download_bytes = manifest_packages.sum { |pkg| pkg.file_size }
       total_data_downloaded_bytes = 0
 
       manifest_packages.each_with_index do |pkg, i|
+        update_stage_progress(label: "Verifying packages (#{i + 1} / #{manifest_packages.size})", fraction: (i.to_f + 1) / manifest_packages.size)
+
         file_path = package_cache_path(pkg)
         unless File.directory?(File.dirname(file_path))
           puts "creating directory: #{File.dirname(file_path)}"
@@ -263,14 +265,27 @@ module W3DHubLauncher
         else
           if state == true # completely verified, skip download!
             puts "skipping #{file_path}"
+            partially_valid_at = pkg.file_size
             total_data_to_download_bytes -= pkg.file_size
-            update_stage_progress(label: "Downloading packages...", fraction: (i.to_f + 1) / manifest_packages.size)
-            next
           end
         end
 
+        packages_partially_valid_at[pkg] = partially_valid_at
+      end
+
+      # Download packages
+      @stage += 1
+
+      update_stage_progress(label: "Downloading packages...", fraction: 0.0)
+
+      manifest_packages.each_with_index do |pkg, i|
+        file_path = package_cache_path(pkg)
         last_sample_time_ms = -10_000
         sample_downloaded_bytes = 0
+        partially_valid_at = packages_partially_valid_at[pkg]
+
+        # Package was verified, skip download.
+        next if partially_valid_at == pkg.file_size
 
         result = if pkg.download_url
           puts "downloading #{pkg.download_url} to #{file_path}"
@@ -326,14 +341,16 @@ module W3DHubLauncher
         next if processed_packages[package_path]
 
         if manifest_file.patch?
-          apply_patch(manifest_file, package)
+          # Pre-sorted list of manifest files to bring target file up to date
+          patch_manifest_files = @required_manifest_files.select { |m| m.name.casecmp?(manifest_file.name) && m.patch? }
+          update_stage_progress(label: "Installing (#{i + patch_manifest_files.size} / #{@required_manifest_files.size})", fraction: (i.to_f + patch_manifest_files.size)/ @required_manifest_files.size)
+          apply_patches(patch_manifest_files, processed_packages)
         else
+          update_stage_progress(label: "Installing (#{i + 1} / #{@required_manifest_files.size})", fraction: (i.to_f + 1)/ @required_manifest_files.size)
           unzip(manifest_file, package_path)
         end
 
         processed_packages[package_path] = manifest_file
-
-        update_stage_progress(label: "Installing (#{i + 1} / #{@required_manifest_files.size})", fraction: (i.to_f + 1)/ @required_manifest_files.size)
       end
     end
 
@@ -552,51 +569,85 @@ module W3DHubLauncher
       end
     end
 
-    def apply_patch(manifest_file, package)
-      Tempfile.create do |f|
+    def apply_patches(patch_manifest_files, processed_packages)
+      temp_patch_files = {}
+      handled_packages = []
+      target_manifest_file = patch_manifest_files.last
+
+      # Unpack all patch files
+      patch_manifest_files.each do |manifest_file|
+        f = Tempfile.create
+
+        package = @packages.find do |pkg|
+          pkg.name.casecmp?("#{manifest_file.package}.zip") && manifest_file.version == pkg.version
+        end
+
         package_path = package_cache_path(package)
 
         puts "unpacking patch..."
         unzip(false, package_path, output_path: f.path)
 
-        puts "reading patch data.."
-        patch_mix = W3DHubLauncher::WWMix.new(path: f.path)
-        raise patch_mix.error_reason unless patch_mix.load
+        temp_patch_files[manifest_file] = f
+        handled_packages << package_path
+      end
 
-        patch_entry = patch_mix.entries.find { |e| e.name.casecmp?(".w3dhub.patch") || e.name.casecmp?(".bhppatch") }
-        patch_entry.read
-        # "remove" patch meta file from patch before copying patch data
-        patch_mix.entries.delete(patch_entry)
+      # Apply all patch files
+      target_path = normalize_path(target_manifest_file.name)
 
-        patch_info = JSON.parse(patch_entry.blob)
+      puts "loading target mix metadata... (#{target_path})"
+      target_mix = W3DHubLauncher::WWMix.new(path: target_path)
+      raise target_mix.error_reason unless target_mix.load
 
-        puts "loading target mix metadata... (#{normalize_path(manifest_file.name)})"
-        target_mix = W3DHubLauncher::WWMix.new(path: normalize_path(manifest_file.name))
-        raise target_mix.error_reason unless target_mix.load
+      patch_manifest_files.each do |manifest_file|
+        apply_patch(manifest_file, temp_patch_files[manifest_file], target_mix)
+      end
 
-        patch_info["removedFiles"].each do |file|
-          puts "removing file from target: #{file}"
-          target_mix.entries.delete_if { |e| e.name.casecmp?(file) }
-        end
+      # Commit changes
+      Tempfile.create do |temp|
+        temp_mix = W3DHubLauncher::WWMix.new(path: temp.path, encrypted: target_mix.encrypted?)
+        target_mix.entries.each { |e| temp_mix.add_entry(entry: e, replace: true) }
+        puts "writing file..."
+        raise temp_mix.error_reason unless temp_mix.save
 
-        patch_info["updatedFiles"].each do |file|
-          puts "adding/updating file from target: #{file}"
-          entry = patch_mix.entries.find { |e| e.name.casecmp?(file) }
-          target_mix.add_entry(entry: entry, replace: true)
-        end
+        puts "copying file..."
+        FileUtils.cp(temp.path, target_path)
 
-        Tempfile.create do |temp|
-          temp_mix = W3DHubLauncher::WWMix.new(path: temp.path, encrypted: target_mix.encrypted?)
-          target_mix.entries.each { |e| temp_mix.add_entry(entry: e, replace: true) }
-          raise temp_mix.error_reason unless temp_mix.save
+        key = @verification_data.key(target_manifest_file.name)
+        @verification_data.set(key, checksum: target_manifest_file.checksum, file_path: target_path)
+      end
 
-          puts "copying file..."
-          file_path = normalize_path(manifest_file.name)
-          FileUtils.cp(temp.path, file_path)
+      handled_packages.each do |path|
+        processed_packages[path] = true
+      end
 
-          key = @verification_data.key(manifest_file.name)
-          @verification_data.set(key, checksum: manifest_file.checksum, file_path: file_path)
-        end
+      # Cleanup
+      temp_patch_files.values.each do |f|
+        f.close
+        File.unlink(f.path)
+      end
+    end
+
+    def apply_patch(manifest_file, patch_path, target_mix)
+      puts "reading patch data.."
+      patch_mix = W3DHubLauncher::WWMix.new(path: patch_path)
+      raise patch_mix.error_reason unless patch_mix.load
+
+      patch_entry = patch_mix.entries.find { |e| e.name.casecmp?(".w3dhub.patch") || e.name.casecmp?(".bhppatch") }
+      patch_entry.read
+      # "remove" patch meta file from patch before copying patch data
+      patch_mix.entries.delete(patch_entry)
+
+      patch_info = JSON.parse(patch_entry.blob)
+
+      patch_info["removedFiles"].each do |file|
+        puts "removing file from target: #{file}"
+        target_mix.entries.delete_if { |e| e.name.casecmp?(file) }
+      end
+
+      patch_info["updatedFiles"].each do |file|
+        puts "adding/updating file from target: #{file}"
+        entry = patch_mix.entries.find { |e| e.name.casecmp?(file) }
+        target_mix.add_entry(entry: entry, replace: true)
       end
     end
 
@@ -615,7 +666,7 @@ module W3DHubLauncher
         File.open(file_path, "wb") do |f|
           entry_stream = entry.get_input_stream
 
-          while(chunk = entry_stream.read(4_194_304))
+          while(chunk = entry_stream.read(32_000_000))
             f.write(chunk)
           end
         end
