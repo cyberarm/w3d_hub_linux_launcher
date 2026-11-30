@@ -112,8 +112,6 @@ module W3DHubLauncher
       while(manifest = @manifests[version])
         channel_manifests << manifest
 
-        break if manifest.full?
-
         version = manifest.base_version
       end
 
@@ -131,7 +129,7 @@ module W3DHubLauncher
           end
 
           # remove files that are total replacements, not patches
-          files.delete_if { |f| f.name.casecmp?(file.name) } unless file.patch?
+          files.delete_if { |f| f.name.casecmp?(file.name) } unless file.patch? && !file.full_and_patch?
 
           # exclude ignored files from consideration
           files.delete_if { |f| ignored_file?(f.name) }
@@ -245,7 +243,6 @@ module W3DHubLauncher
 
       packages_partially_valid_at = {}
       total_data_to_download_bytes = manifest_packages.sum { |pkg| pkg.file_size }
-      total_data_downloaded_bytes = 0
 
       manifest_packages.each_with_index do |pkg, i|
         update_stage_progress(label: "Verifying packages (#{i + 1} / #{manifest_packages.size})", fraction: (i.to_f + 1) / manifest_packages.size)
@@ -278,47 +275,60 @@ module W3DHubLauncher
 
       update_stage_progress(label: "Downloading packages...", fraction: 0.0)
 
+      barrier = Async::Barrier.new
+      semaphore = Async::Semaphore.new(4, parent: barrier)
+      total_data_downloaded_bytes = 0
+      sample_downloaded_bytes = 0
+
       manifest_packages.each_with_index do |pkg, i|
         file_path = package_cache_path(pkg)
         last_sample_time_ms = -10_000
-        sample_downloaded_bytes = 0
         partially_valid_at = packages_partially_valid_at[pkg]
 
         # Package was verified, skip download.
         next if partially_valid_at == pkg.file_size
 
-        result = if pkg.download_url
-          puts "downloading #{pkg.download_url} to #{file_path}"
-          @worker.w3dhub_api.download(pkg.download_url, path: file_path, headers: @worker.w3dhub_api.headers(range: partially_valid_at)) do |downloaded_bytes, total_downloaded_bytes, content_length|
-            sample_downloaded_bytes += downloaded_bytes
-            total_data_downloaded_bytes += downloaded_bytes
+        semaphore.async do
+          result = if pkg.download_url
+            puts "downloading #{pkg.download_url} to #{file_path}"
+            @worker.w3dhub_api.download(pkg.download_url, path: file_path, headers: @worker.w3dhub_api.headers(range: partially_valid_at)) do |downloaded_bytes, total_downloaded_bytes, content_length|
+              sample_downloaded_bytes += downloaded_bytes
+              total_data_downloaded_bytes += downloaded_bytes
 
-            if Gosu.milliseconds - last_sample_time_ms >= 1_000
-              last_sample_time_ms = Gosu.milliseconds
+              if Gosu.milliseconds - last_sample_time_ms >= 1_000
+                last_sample_time_ms = Gosu.milliseconds
 
-              fraction = (total_downloaded_bytes + partially_valid_at) / pkg.file_size.to_f
+                fraction = (total_downloaded_bytes + partially_valid_at) / pkg.file_size.to_f
 
-              update_stage_progress(label: "Downloading #{W3DHubLauncher.format_size(total_data_downloaded_bytes)} / #{W3DHubLauncher.format_size(total_data_to_download_bytes)} [#{W3DHubLauncher.format_size(sample_downloaded_bytes)}/s]", fraction: (i.to_f + fraction) / manifest_packages.size)
-              sample_downloaded_bytes = 0
+                update_stage_progress(label: "Downloading #{W3DHubLauncher.format_size(total_data_downloaded_bytes)} / #{W3DHubLauncher.format_size(total_data_to_download_bytes)} [#{W3DHubLauncher.format_size(sample_downloaded_bytes)}/s]", fraction: (i.to_f + fraction) / manifest_packages.size)
+                sample_downloaded_bytes = 0
+              end
+            end
+          else
+            @worker.w3dhub_api.fetch_package(pkg, path: file_path, range: partially_valid_at) do |downloaded_bytes, total_downloaded_bytes, content_length|
+              sample_downloaded_bytes += downloaded_bytes
+              total_data_downloaded_bytes += downloaded_bytes
+
+              if Gosu.milliseconds - last_sample_time_ms >= 1_000
+                last_sample_time_ms = Gosu.milliseconds
+
+                fraction = (total_downloaded_bytes + partially_valid_at) / pkg.file_size.to_f
+
+                update_stage_progress(label: "Downloading #{W3DHubLauncher.format_size(total_data_downloaded_bytes)} / #{W3DHubLauncher.format_size(total_data_to_download_bytes)} [#{W3DHubLauncher.format_size(sample_downloaded_bytes)}/s]", fraction: (i.to_f + fraction) / manifest_packages.size)
+                sample_downloaded_bytes = 0
+              end
             end
           end
-        else
-          @worker.w3dhub_api.fetch_package(pkg, path: file_path, range: partially_valid_at) do |downloaded_bytes, total_downloaded_bytes, content_length|
-            sample_downloaded_bytes += downloaded_bytes
-            total_data_downloaded_bytes += downloaded_bytes
 
-            if Gosu.milliseconds - last_sample_time_ms >= 1_000
-              last_sample_time_ms = Gosu.milliseconds
-
-              fraction = (total_downloaded_bytes + partially_valid_at) / pkg.file_size.to_f
-
-              update_stage_progress(label: "Downloading #{W3DHubLauncher.format_size(total_data_downloaded_bytes)} / #{W3DHubLauncher.format_size(total_data_to_download_bytes)} [#{W3DHubLauncher.format_size(sample_downloaded_bytes)}/s]", fraction: (i.to_f + fraction) / manifest_packages.size)
-              sample_downloaded_bytes = 0
-            end
-          end
+          abort_task!("Failed to download required package: #{pkg.name}:#{pkg.version} (#{result.error})") unless result.okay?
         end
 
-        abort_task!("Failed to download required package: #{pkg.name}:#{pkg.version} (#{result.error})") unless result.okay?
+        # Wait for downloads to finish or fail out
+        barrier.wait
+
+        if @status == Worker::Request::STATUS_ERROR
+          raise "Failure."
+        end
       end
 
       update_stage_progress(label: "Downloaded packages.", fraction: 1.0)
@@ -340,9 +350,10 @@ module W3DHubLauncher
 
         next if processed_packages[package_path]
 
-        if manifest_file.patch?
+        if manifest_file.patch? && !manifest_file.full_and_patch?
           # Pre-sorted list of manifest files to bring target file up to date
-          patch_manifest_files = @required_manifest_files.select { |m| m.name.casecmp?(manifest_file.name) && m.patch? }
+          patch_manifest_files = @required_manifest_files.select { |m| m.name.casecmp?(manifest_file.name) && m.patch? && !m.full_and_patch? }
+          pp patch_manifest_files
           update_stage_progress(label: "Installing (#{i + patch_manifest_files.size} / #{@required_manifest_files.size})", fraction: (i.to_f + patch_manifest_files.size)/ @required_manifest_files.size)
           apply_patches(patch_manifest_files, processed_packages)
         else
@@ -628,7 +639,7 @@ module W3DHubLauncher
     end
 
     def apply_patch(manifest_file, patch_path, target_mix)
-      puts "reading patch data.."
+      puts "reading patch data for #{manifest_file.package}..."
       patch_mix = W3DHubLauncher::WWMix.new(path: patch_path)
       raise patch_mix.error_reason unless patch_mix.load
 
