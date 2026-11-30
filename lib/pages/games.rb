@@ -365,7 +365,7 @@ module W3DHubLauncher
       end
 
       def handle_task_update(result, status)
-        pp [result, status]
+        # pp [result, status]
 
         status_bar = current_state.application_task_status_bar_container
         status_bar_title = find_element_by_tag(status_bar, :status_bar_title)
