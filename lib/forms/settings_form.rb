@@ -73,7 +73,7 @@ module W3DHubLauncher
       def form_commit(btn)
         btn.enabled = false
 
-        @settings = MemCache[:settings]
+        @settings = MemCache[:settings] || W3DHubLauncher::Worker::Api::Settings.new({})
 
         # update user preferences
         @settings.preferences.nickname = @nickname.value.strip
@@ -84,6 +84,8 @@ module W3DHubLauncher
         @settings.preferences.winetricks_command = @winetricks_command.value.strip
 
         Worker::Api.update_settings(@settings) do |result|
+          pp result
+
           if result.okay?
              on_main_thread(proc {
                MemCache[:settings] = @settings
