@@ -273,11 +273,8 @@ module W3DHubLauncher
                   end
                   stack(width: 1.0, height: 2, background: 0xff_bbbbbb)
                   if @current_app.servicable?
-                    menu_item("Move Installation", tip: "Move application installation to a different directory or disk") do
-                      # FIXME: Show a prompt dialog for choosing new location
-                      # Worker::Api.move_application(@current_app.id, @current_channel.id) do |result, status|
-                      #   handle_task_update(result, status)
-                      # end
+                    menu_item("Move Installation", tip: "Move application installation to a different directory or disk", enabled: false) do
+                      dialog(Dialog::MoveApplication, application: application, app: @current_app, channel: @current_channel, context: self)
                     end
                   end
                   menu_item("Unlink Installation", tip: "The application will be removed from the launcher\nbut the application's files will not be touched") do
@@ -289,18 +286,16 @@ module W3DHubLauncher
                     end
                   end
                   if @current_app.servicable?
-                    menu_item("Uninstall", tip: "Uninstall application and delete files")
+                    menu_item("Uninstall Application", tip: "Uninstall application and delete files") do |btn|
+                      dialog(Dialog::UninstallApplication, application: application, app: @current_app, channel: @current_channel, context: self)
+                    end
                   end
                 end.show
               end
             elsif @current_app.servicable?
               # pp @current_app
               button "Download", tip: "Download and install application", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME do |btn|
-                btn.enabled = false
-
-                Worker::Api.install_application(@current_app.id, @current_channel.id) do |result, status|
-                  handle_task_update(result, status)
-                end
+                dialog(Dialog::InstallApplication, application: @current_app, channel: @current_channel, context: self)
               end
               button "Import", tip: "Import existing application installation", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
                 dialog(Dialog::ImportApplication, application: @current_app, channel: @current_channel)
@@ -378,12 +373,20 @@ module W3DHubLauncher
         when Worker::Request::STATUS_COMPLETE
           status_bar.hide
 
-          # FIXME: Application might NOT be installed
-          application = MemCache[:settings].add_or_update_application(Worker::Api::Settings::Application.new(data["application"]))
+          state = data["state"].to_sym
+
+          application = Worker::Api::Settings::Application.new(data["application"])
+          if state == :installed
+            MemCache[:settings].add_or_update_application(application)
+          else # :uninstalled
+            # Find settings application instance
+            application = MemCache[:settings].application_installed?(application.id, application.channel)
+            MemCache[:settings].remove_application(application)
+          end
+
           Worker::Api.update_settings(MemCache[:settings])
 
-          # FIXME: Application might NOT be installed
-          ApplicationHelper.announce_application_changed(application, :installed)
+          ApplicationHelper.announce_application_changed(application, data["state"].to_sym)
         when Worker::Request::STATUS_IN_PROGRESS
           status_bar.show
 

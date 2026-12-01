@@ -40,6 +40,19 @@ module W3DHubLauncher
     }
   }
 
+  RED_BUTTON_THEME = {
+    color: 0xff_ffffff,
+    background_nine_slice_color: 0xff_a51d2d,
+    hover: {
+      color: 0xff_ffffff,
+      background_nine_slice_color: 0xff_e01b24
+    },
+    active: {
+      color: 0xff_ffffff,
+      background_nine_slice_color: 0xff_c01c28
+    }
+  }
+
   UPDATE_BUTTON_THEME = {
     color: 0xff_ffffff,
     background_nine_slice_color: 0xff_e66100,
@@ -82,6 +95,9 @@ module W3DHubLauncher
     Tagline: {
       font: FONT_BOLD
     },
+    Subtitle: {
+      font: FONT_BOLD
+    },
     Title: {
       font: FONT_BOLD
     },
@@ -116,6 +132,10 @@ module W3DHubLauncher
         background: 0,
         background_nine_slice_color: 0xaa_77767b
       }
+    },
+    ToggleButton: {
+      image_height: PADDING + HALF_PADDING,
+      checkmark_image: "#{ROOT_PATH}/media/icons/checkmark.png"
     },
     EditLine: {
       font: FONT_REGULAR

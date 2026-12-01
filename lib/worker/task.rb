@@ -14,12 +14,13 @@ module W3DHubLauncher
 
     attr_reader :request_id, :application, :channel, :installed_version, :target_version, :status
 
-    def initialize(request_id:, application:, channel:, installed_version:, target_version:)
+    def initialize(request_id:, application:, channel:, installed_version:, target_version:, installation_path: nil)
       @request_id = request_id
       @application = application
       @channel = channel
       @installed_version = installed_version
       @target_version = target_version
+      @installation_directory = installation_path
 
       pp self
 
@@ -279,10 +280,10 @@ module W3DHubLauncher
       semaphore = Async::Semaphore.new(4, parent: barrier)
       total_data_downloaded_bytes = 0
       sample_downloaded_bytes = 0
+      last_sample_time_ms = -10_000
 
       manifest_packages.each_with_index do |pkg, i|
         file_path = package_cache_path(pkg)
-        last_sample_time_ms = -10_000
         partially_valid_at = packages_partially_valid_at[pkg]
 
         # Package was verified, skip download.
@@ -305,6 +306,7 @@ module W3DHubLauncher
               end
             end
           else
+            puts "downloading #{pkg.name}:#{pkg.version.to_s} to #{file_path}"
             @worker.w3dhub_api.fetch_package(pkg, path: file_path, range: partially_valid_at) do |downloaded_bytes, total_downloaded_bytes, content_length|
               sample_downloaded_bytes += downloaded_bytes
               total_data_downloaded_bytes += downloaded_bytes
@@ -409,7 +411,7 @@ module W3DHubLauncher
       )
 
       @status = Worker::Request::STATUS_COMPLETE
-      message_requester(Worker::Request::STATUS_COMPLETE, data: { application: app })
+      message_requester(Worker::Request::STATUS_COMPLETE, data: { application: app, state: :installed })
 
       puts "APPLICATION: #{@application.name} #{@application.id}:#{@channel.id}:#{@target_version} installed."
     end

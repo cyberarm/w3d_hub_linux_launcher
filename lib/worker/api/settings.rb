@@ -57,6 +57,10 @@ module W3DHubLauncher
           applications.delete(application)
         end
 
+        def application_data_path(application)
+          "#{Dir.home}/Documents/W3D Hub/games/#{application.id}-#{application.channel}"
+        end
+
         # User explictly set options
         class Preferences
           SCHEMA = 0

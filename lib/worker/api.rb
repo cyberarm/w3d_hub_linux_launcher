@@ -78,8 +78,8 @@ module W3DHubLauncher
       # request installation of application
       #
       # periodically reports progress until completion
-      def self.install_application(app_id, channel_id, &block)
-        Worker::Request.new(:task_install_application, { app_id: app_id, channel_id: channel_id }, &block)
+      def self.install_application(app_id, channel_id, installation_path, &block)
+        Worker::Request.new(:task_install_application, { app_id: app_id, channel_id: channel_id, installation_path: installation_path }, &block)
       end
 
       # request update of application
@@ -106,8 +106,8 @@ module W3DHubLauncher
       # request removal of application
       #
       # periodically reports progress until completion
-      def self.uninstall_application(app_id, channel_id, &block)
-        Worker::Request.new(:task_uninstall_application, { app_id: app_id, channel_id: channel_id }, &block)
+      def self.uninstall_application(app_id, channel_id, purge_data, &block)
+        Worker::Request.new(:task_uninstall_application, { app_id: app_id, channel_id: channel_id, purge_data: purge_data }, &block)
       end
 
       # request unlinking of application

@@ -554,13 +554,15 @@ module W3DHubLauncher
     def task_install_application(query)
       application = @w3dhub_api.applications.find { |app| app.id == query.data["app_id"] }
       channel = application.channels.find { |chan| chan.id == query.data["channel_id"] }
+      installation_path = query.data["installation_path"]
 
       @tasks << Task::InstallApplication.new(
         request_id: query.request_id,
         application: application,
         channel: channel,
         installed_version: nil,
-        target_version: channel.version
+        target_version: channel.version,
+        installation_path: installation_path
       )
 
       Response.new(Request::STATUS_PENDING, query.request_id, CyberarmEngine::Result.new(data: true))
@@ -597,15 +599,53 @@ module W3DHubLauncher
         target_version: settings_application.version
       )
 
-      pp @tasks.last
-
       Response.new(Request::STATUS_PENDING, query.request_id, CyberarmEngine::Result.new(data: true))
     end
 
     def task_move_application(query)
+      application = @w3dhub_api.applications.find { |app| app.id == query.data["app_id"] }
+      channel = application.channels.find { |chan| chan.id == query.data["channel_id"] }
+      destination_path = query.data["destination_path"]
+
+      settings_application = @settings.application_installed?(application.id, channel.id)
+
+      @tasks << Task::MoveApplication.new(
+        request_id: query.request_id,
+        application: application,
+        channel: channel,
+        target_version: channel.version,
+        destination_path: destination_path
+      )
+
+      Response.new(Request::STATUS_PENDING, query.request_id, CyberarmEngine::Result.new(data: true))
     end
 
     def task_uninstall_application(query)
+      result = CyberarmEngine::Result.new
+
+      application = @settings.application_installed?(query.data["app_id"], query.data["channel_id"])
+      purge_data = query.data["purge_data"]
+
+      if application
+        FileUtils.remove_dir(application.installation_path)
+
+        if purge_data && File.directory?(@settings.application_data_path(application))
+          FileUtils.remove_dir(@settings.application_data_path(application))
+        end
+
+        @settings.remove_application(application)
+
+        query = Request::Query.new(query.type, query.request_id, @settings.to_json)
+        update_settings(query)
+
+        data = {
+          application: application,
+          state: "uninstalled"
+        }
+        result.data = data
+      end
+
+      deliver_response(result, query)
     end
 
     def unlink_application(query)

@@ -279,7 +279,7 @@ module W3DHubLauncher
       fetch("#{@access_token ? PRIMARY_W3DHUB_API_ENDPOINT : ALTERNATIVE_W3DHUB_API_ENDPOINT}/apis/launcher/1/get-package-details", method: :post, body: body, headers: headers(form_encoded: true))
     end
 
-    def fetch_package(manifest_package, path:, range: 0)
+    def fetch_package(manifest_package, path:, range: 0, &block)
       body = URI.encode_www_form(
         "data": JSON.dump({
                             category: manifest_package.category,
@@ -294,7 +294,8 @@ module W3DHubLauncher
        path: path,
        method: :post,
        body: body,
-       headers: headers(form_encoded: true, range: range <= 0 ? nil : range)
+       headers: headers(form_encoded: true, range: range <= 0 ? nil : range),
+       &block
      )
     end
   end
