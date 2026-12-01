@@ -6,6 +6,8 @@ module W3DHubLauncher
       GAME_COVER_ASPECT_RATIO = 3 / 4.0
 
       def setup
+        @interface_state = window.states.find { |s| s.is_a?(W3DHubLauncher::States::Interface) }
+
         @games = MemCache[:applications]&.select { |app| app.type.include?("game") } || []
 
         @current_app = @games.first
@@ -362,7 +364,7 @@ module W3DHubLauncher
       def handle_task_update(result, status)
         # pp [result, status]
 
-        status_bar = current_state.application_task_status_bar_container
+        status_bar = @interface_state.application_task_status_bar_container
         status_bar_title = find_element_by_tag(status_bar, :status_bar_title)
         status_bar_label = find_element_by_tag(status_bar, :status_bar_label)
         status_bar_progress = find_element_by_tag(status_bar, :status_bar_progress)
