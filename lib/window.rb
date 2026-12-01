@@ -70,8 +70,9 @@ module W3DHubLauncher
 
       super
 
-      # Free up CPU time for other threads, favoring UI over background work.
+      # Free up CPU time for other thread(s), favoring background work over UI.
       frame_dt_error = @update_interval_float - dt
+      frame_dt_error = 0.006 if frame_dt_error < 0.006
       sleep frame_dt_error if frame_dt_error.positive?
     end
 
