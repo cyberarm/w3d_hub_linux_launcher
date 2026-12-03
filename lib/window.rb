@@ -58,7 +58,11 @@ module W3DHubLauncher
     end
 
     def needs_redraw?
-      states.any?(&:needs_repaint?)
+      b = states.select(&:needs_repaint?)
+      g = Gosu.milliseconds
+      pp b.map { |s| [g, s.class] } unless b.empty?
+
+      !b.empty?
     end
 
     def update

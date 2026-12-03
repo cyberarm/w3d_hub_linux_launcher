@@ -82,25 +82,22 @@ require_relative "lib/worker/tasks/move_application"
 
 module W3DHubLauncher
   FLATPAK_CONTAINER = ENV["container"] =~ /\Aflatpak\z/i
+  BACKGROUND_WORKER = ARGV.find { |s| s == "--background-worker" }
+
   MemCache = {}
 
-  # UNIXServer
-  Thread.new do
+  if BACKGROUND_WORKER
     W3DHubLauncher::Worker.new.listen
+  else
+    WORKER = W3DHubLauncher::Worker.new
+    WORKER.connect
   end
-
-  # UNIXSocket / client
-  WORKER = W3DHubLauncher::Worker.new
-  WORKER.connect
 end
+
+# We're a background worker, don't need any of that there fancy graphics stuff.
+return if W3DHubLauncher::BACKGROUND_WORKER
 
 SDL.load_lib("SDL3")
 
 window = W3DHubLauncher::Window.new(width: 1280, height: 800, resizable: true)
-# window = W3DHubLauncher::Window.new(width: 1920, height: 1080, resizable: true)
-
-# Gosu.choose_file do |files|
-#   pp files
-# end
-
 window.show
