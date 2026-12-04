@@ -62,7 +62,7 @@ module W3DHubLauncher
 
       @installation_directory ||= application_target_installation_directory
 
-      update_status(label: "Starting...", fraction: 0.0)
+      update_stage_progress(label: "Starting...", fraction: 0.0)
 
 
       @status = Worker::Request::STATUS_BUSY
@@ -410,6 +410,12 @@ module W3DHubLauncher
         timestamp: Time.now.to_i
       )
 
+      @stage = @stage_count
+      update_stage_progress(label: "Done.", fraction: 1.0)
+
+      # delay delivery of completion status so UI can display completed progress.
+      sleep 1
+
       @status = Worker::Request::STATUS_COMPLETE
       message_requester(Worker::Request::STATUS_COMPLETE, data: { application: app, state: :installed })
 
@@ -427,14 +433,10 @@ module W3DHubLauncher
       @worker.message_requester(request_id: @request_id, status: status, data: data, error: error)
     end
 
-    def update_status(label:, fraction:)
-      message_requester(data: { status: { title: "#{@task_verb} #{@application.name} (#{@channel.name})", label: label, fraction: fraction } } )
-    end
-
     def update_stage_progress(label:, fraction:)
-      fraction = (@stage / @stage_count.to_f) + ((1.0 / @stage_count) * fraction)
+      total_fraction = (@stage / @stage_count.to_f) + ((1.0 / @stage_count) * fraction)
 
-      message_requester(data: { status: { title: "#{@task_verb} #{@application.name} (#{@channel.name})", label: label, fraction: fraction } } )
+      message_requester(data: { status: { title: "#{@task_verb} #{@application.name} (#{@channel.name})", label: label, fraction: fraction, total_fraction: total_fraction } } )
     end
 
     def application_target_installation_directory
@@ -608,7 +610,7 @@ module W3DHubLauncher
       target_path = normalize_path(target_manifest_file.name)
 
       puts "loading target mix metadata... (#{target_path})"
-      target_mix = W3DHubLauncher::WWMix.new(path: target_path)
+      target_mix = WestwoodLib::WWMix.new(path: target_path)
       raise target_mix.error_reason unless target_mix.load
 
       patch_manifest_files.each do |manifest_file|
@@ -617,7 +619,7 @@ module W3DHubLauncher
 
       # Commit changes
       Tempfile.create do |temp|
-        temp_mix = W3DHubLauncher::WWMix.new(path: temp.path, encrypted: target_mix.encrypted?)
+        temp_mix = WestwoodLib::WWMix.new(path: temp.path, encrypted: target_mix.encrypted?)
         target_mix.entries.each { |e| temp_mix.add_entry(entry: e, replace: true) }
         puts "writing file..."
         raise temp_mix.error_reason unless temp_mix.save
@@ -642,7 +644,7 @@ module W3DHubLauncher
 
     def apply_patch(manifest_file, patch_path, target_mix)
       puts "reading patch data for #{manifest_file.package}..."
-      patch_mix = W3DHubLauncher::WWMix.new(path: patch_path)
+      patch_mix = WestwoodLib::WWMix.new(path: patch_path)
       raise patch_mix.error_reason unless patch_mix.load
 
       patch_entry = patch_mix.entries.find { |e| e.name.casecmp?(".w3dhub.patch") || e.name.casecmp?(".bhppatch") }

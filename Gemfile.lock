@@ -80,6 +80,8 @@ GEM
     rubyzip (3.7.0)
     sdl3-bindings (1.0.4)
       ffi (~> 1.16)
+    westwood_lib (0.1.0)
+      digest-crc (>= 0.7.0)
 
 PLATFORMS
   aarch64-linux-gnu
@@ -109,6 +111,7 @@ DEPENDENCIES
   rexml
   rubyzip
   sdl3-bindings
+  westwood_lib
 
 CHECKSUMS
   async (2.46.0) sha256=34f984733dbf63a997376346451ec995e858cacc3105e86ccfeaf8877b4f490b
@@ -156,6 +159,7 @@ CHECKSUMS
   rexml (3.4.4) sha256=19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142
   rubyzip (3.7.0) sha256=65c19294da75297a939006f3516deacc33185fbd721ff1954f7a231db6d3e121
   sdl3-bindings (1.0.4) sha256=326f497c30e6a5cab402e6178403b30c9df4a11a4e109e08c5da6e920c7bb55b
+  westwood_lib (0.1.0) sha256=9c55715ddc35917ef3c862962488ab79b9b06494acaccee691b304d417730950
 
 BUNDLED WITH
   4.1.0.beta1

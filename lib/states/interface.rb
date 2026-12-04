@@ -52,6 +52,8 @@ module W3DHubLauncher
                       para "Fetching manifests...", tag: :status_bar_label
                     end
                     progress(width: 1.0, fraction: 0.0, tag: :status_bar_progress)
+                    flow(height: 2)
+                    progress(width: 1.0, fraction: 0.0, tag: :status_bar_progress_total)
                   end
                 end
 

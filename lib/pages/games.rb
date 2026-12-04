@@ -368,6 +368,7 @@ module W3DHubLauncher
         status_bar_title = find_element_by_tag(status_bar, :status_bar_title)
         status_bar_label = find_element_by_tag(status_bar, :status_bar_label)
         status_bar_progress = find_element_by_tag(status_bar, :status_bar_progress)
+        status_bar_progress_total = find_element_by_tag(status_bar, :status_bar_progress_total)
 
         data = result.data
 
@@ -395,6 +396,7 @@ module W3DHubLauncher
           status_bar_title.value = data["status"]["title"]
           status_bar_label.value = data["status"]["label"]
           status_bar_progress.value = data["status"]["fraction"]
+          status_bar_progress_total.value = data["status"]["total_fraction"]
         when Worker::Request::STATUS_ERROR
           status_bar.hide
 

@@ -241,6 +241,7 @@ module W3DHubLauncher
       @client&.write(payload)
       @client&.write(RESPONSE_SEPARATOR)
       @client&.flush
+    rescue Errno::EPIPE # Client disconnected, discard message.
     end
 
     def message_requester(request_id:, status:, data:, error: nil)
@@ -249,6 +250,7 @@ module W3DHubLauncher
       @client&.write(payload)
       @client&.write(RESPONSE_SEPARATOR)
       @client&.flush
+    rescue Errno::EPIPE # Client disconnected, discard message.
     end
 
 
@@ -427,7 +429,7 @@ module W3DHubLauncher
       map_mix = Dir.glob("#{application.installation_path}/**/#{query.data["server"]["map"]}")&.first
       return deliver_response(result, query) unless map_mix
 
-      mix = W3DHubLauncher::WWMix.new(path: map_mix)
+      mix = WestwoodLib::WWMix.new(path: map_mix)
       return deliver_response(result, query) unless mix.load
 
       entry = nil
