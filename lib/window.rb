@@ -1,11 +1,12 @@
 module W3DHubLauncher
   class Window < CyberarmEngine::Window
+    DEFAULT_UPDATE_INTERVAL_MS = 1000.0 / 60 # ticks per seconds
+    BACKGROUND_UPDATE_INTERVAL_MS = 1000.0 / 10 # ticks per seconds
+
     def setup
       self.show_cursor = true
       self.caption = format("%s | v%s (%s)", NAME, VERSION, VERSION_NAME) # "Cyberarm's W3D Hub Linux Launcher | v2.0.0 alpha"
-      self.update_interval = 0.0 # We'll manage this ourselves
-
-      @update_interval_float = (1.0 / 60) # 60 ticks per seconds
+      self.update_interval = DEFAULT_UPDATE_INTERVAL_MS
 
       @main_thread_queue = []
 
@@ -57,12 +58,20 @@ module W3DHubLauncher
       # push_state(States::Interface)
     end
 
-    def needs_redraw?
-      b = states.select(&:needs_repaint?)
-      g = Gosu.milliseconds
-      pp b.map { |s| [g, s.class] } unless b.empty?
+    def lose_focus
+      super
 
-      !b.empty?
+      self.update_interval = BACKGROUND_UPDATE_INTERVAL_MS
+    end
+
+    def gain_focus
+      super
+
+      self.update_interval = DEFAULT_UPDATE_INTERVAL_MS
+    end
+
+    def needs_redraw?
+      states.any?(&:needs_repaint?)
     end
 
     def update
@@ -73,11 +82,6 @@ module W3DHubLauncher
       WORKER.service
 
       super
-
-      # Free up CPU time for other thread(s), favoring background work over UI.
-      frame_dt_error = @update_interval_float - dt
-      frame_dt_error = 0.006 if frame_dt_error < 0.006
-      sleep frame_dt_error if frame_dt_error.positive?
     end
 
     def add_to_queue(block)
