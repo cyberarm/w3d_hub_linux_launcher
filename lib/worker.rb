@@ -20,10 +20,7 @@ module W3DHubLauncher
     end
 
     def connect
-      puts :connect
-
       Thread.new do
-        puts Dir.pwd
         Open3.popen3(RbConfig.ruby, "w3d_hub_linux_launcher.rb", "--background-worker") do |stdin, stdout, stderr, wait_thread|
           # Try not to leave behind a zombie
           at_exit do
@@ -36,16 +33,15 @@ module W3DHubLauncher
           @server_stdout = stdout
           @server_stderr = stderr
 
-          pp stdin
-          pp stdin.closed?
-
-          while (payload = @queue.shift)
-            send_payload_to_server(payload)
-          end
-
           # Do not exit block.
           wait_thread.join
         end
+
+        @server_stdin = nil
+        @server_stdout = nil
+        @server_stderr = nil
+
+        puts "ALARM: worker has exited!"
       end
     end
 
@@ -54,6 +50,12 @@ module W3DHubLauncher
     end
 
     def listen
+      @_intern_stdout = $stdout
+      @_intern_stderr = $stderr
+
+      # FIXME: use logger
+      $stdout = StringIO.new
+
       init_server
     end
 
@@ -71,7 +73,7 @@ module W3DHubLauncher
 
       Async do |task|
         task.async do |subtask|
-          while(data = STDIN.gets(RESPONSE_SEPARATOR))
+          while(data = STDIN.gets(RESPONSE_SEPARATOR, chomp: true))
             json = JSON.parse(data)
             query = Request::Query.new(type: json["type"].to_sym, request_id: json["request_id"], data: json["data"])
 
@@ -80,7 +82,7 @@ module W3DHubLauncher
             if respond_to?(query.type)
               response = send(query.type, query)
               # pp [:server_to_client, response]
-              payload = { status: response.status, request_id: response.request_id, data: response.result.data, error: response.result.error }.to_json
+              payload = { status: response.status, request_id: response.request_id, data: response.result.data, error: response.result.error }
               send_payload_to_client(payload)
             end
           end
@@ -247,6 +249,11 @@ module W3DHubLauncher
       STDOUT.write(RESPONSE_SEPARATOR)
     end
 
+    def log(type: :log, message:)
+      payload = { type: :logger, request_id: -1, data: { type: type, data: message } }
+      send_payload_to_client(payload)
+    end
+
     def broadcast(type, data:)
       payload = { type: :eventbus, request_id: -1, data: { type: type, data: data } }
       send_payload_to_client(payload)
@@ -275,18 +282,26 @@ module W3DHubLauncher
       payload = { type: query.type, request_id: query.request_id, data: query.data }
 
       raise "UNKNOWN REQUEST: #{query}" unless respond_to?(query.type)
+
+      send_payload_to_server(payload)
     end
 
     def service
+      while (payload = @queue.shift)
+        send_payload_to_server(payload)
+      end
+
       data = @server_stdout.read_nonblock(1_048_576) # 1 MB
       @buffer << data
 
       @buffer.rewind
-      payloads = @buffer.readlines(RESPONSE_SEPARATOR, chomp: true)
+      payloads = @buffer.readlines(RESPONSE_SEPARATOR)
       @buffer.reopen(@buffer.string[@buffer.pos..@buffer.length])
       @buffer.pos = @buffer.length
 
       payloads.each do |payload|
+        payload = payload.chomp(RESPONSE_SEPARATOR)
+
         # pp [:CLIENT, data]
         json = JSON.parse(payload)
         request = W3DHubLauncher::Worker::Request.requests.find { |r| r.request_id == json["request_id"] }
@@ -296,6 +311,8 @@ module W3DHubLauncher
           CyberarmEngine::Window.instance&.add_to_queue(proc {
             CyberarmEngine::EventBus.publish(json["data"]["type"], json["data"]["data"])
           })
+        elsif request.nil? && json["request_id"] && json["type"] == "logger"
+          puts "#{type}: #{message}"
         else
           CyberarmEngine::Window.instance&.add_to_queue(proc {
             request.handle_event(
