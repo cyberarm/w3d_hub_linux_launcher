@@ -79,7 +79,7 @@ module W3DHubLauncher
         block.call
       end
 
-      WORKER.service
+      WORKER.service if WORKER.connected?
 
       super
     end

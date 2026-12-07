@@ -13,6 +13,7 @@ require "digest"
 require "pathname"
 require "fileutils"
 require "tempfile"
+require "open3"
 
 require "async"
 require "async/http/internet/instance"

@@ -11,25 +11,46 @@ module W3DHubLauncher
     attr_reader :w3dhub_api, :settings
 
     def initialize
+      @server_stdin = nil
+      @server_stdout = nil
+      @server_stderr = nil
+
       @queue = []
+      @buffer = StringIO.new
     end
 
     def connect
       puts :connect
 
-      @buffer = StringIO.new
-      @socket = UNIXSocket.new(IPC_PATH)
+      Thread.new do
+        puts Dir.pwd
+        Open3.popen3(RbConfig.ruby, "w3d_hub_linux_launcher.rb", "--background-worker") do |stdin, stdout, stderr, wait_thread|
+          # Try not to leave behind a zombie
+          at_exit do
+            Process.kill("TERM", wait_thread.pid)
+          rescue Errno::ESRCH
+            # no such process
+          end
 
-      while (payload = @queue.shift)
-        @socket.puts(payload)
+          @server_stdin = stdin
+          @server_stdout = stdout
+          @server_stderr = stderr
+
+          pp stdin
+          pp stdin.closed?
+
+          while (payload = @queue.shift)
+            send_payload_to_server(payload)
+          end
+
+          # Do not exit block.
+          wait_thread.join
+        end
       end
-    rescue Errno::ENOENT
-      sleep 1
-      retry
     end
 
     def connected?
-      @socket && !@socket.closed?
+      @server_stdout && !@server_stdout.closed?
     end
 
     def listen
@@ -37,10 +58,10 @@ module W3DHubLauncher
     end
 
     def init_server
+      STDOUT.sync = true
+
       @requests = []
       @tasks = []
-
-      @client = nil
 
       @settings = nil
       @game_servers = []
@@ -50,33 +71,19 @@ module W3DHubLauncher
 
       Async do |task|
         task.async do |subtask|
-          UNIXServer.open(IPC_PATH) do |server|
-            puts "IPC running!"
+          while(data = STDIN.gets(RESPONSE_SEPARATOR))
+            json = JSON.parse(data)
+            query = Request::Query.new(type: json["type"].to_sym, request_id: json["request_id"], data: json["data"])
 
-            while(socket = server.accept)
-              @client = socket
+            # pp [:server_incoming, data, query]
 
-              subtask.async do
-                while(data = socket.gets)
-                  json = JSON.parse(data)
-                  query = Request::Query.new(type: json["type"].to_sym, request_id: json["request_id"], data: json["data"])
-
-                  # pp [:server_incoming, data, query]
-
-                  if respond_to?(query.type)
-                    response = send(query.type, query)
-                    # pp [:server_to_client, response]
-                    payload = { status: response.status, request_id: response.request_id, data: response.result.data, error: response.result.error }.to_json
-                    socket.write(payload)
-                    socket.write(RESPONSE_SEPARATOR)
-                    socket.flush
-                  end
-                end
-              end
+            if respond_to?(query.type)
+              response = send(query.type, query)
+              # pp [:server_to_client, response]
+              payload = { status: response.status, request_id: response.request_id, data: response.result.data, error: response.result.error }.to_json
+              send_payload_to_client(payload)
             end
           end
-        ensure # manually delete "socket"
-          File.delete(IPC_PATH)
         end
 
         # Handle getting and updating game server data
@@ -235,41 +242,43 @@ module W3DHubLauncher
       socket&.close
     end
 
-    def broadcast(type, data:)
-      payload = { type: :eventbus, request_id: -1, data: { type: type, data: data } }.to_json
+    def send_payload_to_client(payload)
+      STDOUT.write(payload.to_json)
+      STDOUT.write(RESPONSE_SEPARATOR)
+    end
 
-      @client&.write(payload)
-      @client&.write(RESPONSE_SEPARATOR)
-      @client&.flush
-    rescue Errno::EPIPE # Client disconnected, discard message.
+    def broadcast(type, data:)
+      payload = { type: :eventbus, request_id: -1, data: { type: type, data: data } }
+      send_payload_to_client(payload)
     end
 
     def message_requester(request_id:, status:, data:, error: nil)
-      payload = { status: status, request_id: request_id, data: data, error: error }.to_json
-
-      @client&.write(payload)
-      @client&.write(RESPONSE_SEPARATOR)
-      @client&.flush
-    rescue Errno::EPIPE # Client disconnected, discard message.
+      payload = { status: status, request_id: request_id, data: data, error: error }
+      send_payload_to_client(payload)
     end
 
+    def send_payload_to_server(payload)
+      unless connected?
+        @queue << payload
+
+        return
+      end
+
+      @server_stdin.write(payload.to_json)
+      @server_stdin.write(RESPONSE_SEPARATOR)
+      @server_stdin.flush
+    end
 
     # Send request to server
     def request(query)
       # pp [:client_request, query]
-      payload = { type: query.type, request_id: query.request_id, data: query.data }.to_json
+      payload = { type: query.type, request_id: query.request_id, data: query.data }
 
       raise "UNKNOWN REQUEST: #{query}" unless respond_to?(query.type)
-
-      if connected?
-        @socket.puts(payload)
-      else
-        @queue << payload
-      end
     end
 
     def service
-      data = @socket.read_nonblock(1_048_576) # 1 MB
+      data = @server_stdout.read_nonblock(1_048_576) # 1 MB
       @buffer << data
 
       @buffer.rewind
