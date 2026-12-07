@@ -23,6 +23,7 @@ module W3DHubLauncher
               end
 
               @page_host = stack(width: 1.0, fill: true, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: 8, background_nine_slice_color: ALPHA_GRAY) do
+                tagline "Starting background worker...", width: 1.0, height: 1.0, text_v_align: :center, text_align: :center
               end
             end
           end
