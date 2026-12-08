@@ -39,7 +39,7 @@ module W3DHubLauncher
                     link("SERVERS",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::ServerBrowser) }
                     stack(fill: true)
                     stack(v_align: :center) do
-                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, color: palette(:dark_2), padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
+                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
                         dialog(Dialog::Downloads)
                       end
                     end
@@ -356,7 +356,7 @@ module W3DHubLauncher
               tag: :account_online_state
             ) do
               if account.signed_in?
-                image safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), width: 1.0, height: 1.0, color: palette(:green_5), padding: 1
+                image safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), width: 1.0, height: 1.0, color: palette(:green_5), padding: 2
               end
             end
           end

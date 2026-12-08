@@ -7,7 +7,7 @@ module W3DHubLauncher
         application = @options[:application]
         server = @options[:server]
 
-        stack(width: 1.0, max_width: 600, height: 1.0, max_height: 600, style_class: [:dialog]) do
+        stack(width: 1.0, max_width: 800, height: 1.0, max_height: 600, style_class: [:dialog]) do
           flow(width: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_TOP, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: 0) do
             banner "Join Server", width: 1.0, text_align: :center
             title  server.name, width: 1.0, text_align: :center
