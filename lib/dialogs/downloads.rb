@@ -11,11 +11,11 @@ module W3DHubLauncher
 
           stack(style_class: [:dialog_container]) do
             subtitle "Installing / Updating"
-            stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: 0xff_252525) do
+            stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, padding: HALF_PADDING, background: 0xff_252525) do
               flow(width: 1.0) do
                 tagline "GAME NAME (CHANNEL NAME)"
                 flow(fill: true)
-                button "CANCEL", **RED_BUTTON_THEME
+                button get_image("#{ROOT_PATH}/media/icons/stop.png"), tip: "Abort {{task}}?", **RED_BUTTON_THEME
               end
 
               flow(width: 1.0, margin_left: PADDING, margin_top: HALF_PADDING) do
@@ -35,19 +35,19 @@ module W3DHubLauncher
               flow(width: 1.0, margin_left: PADDING, margin_top: HALF_PADDING) do
                 inscription "Estimated 04:23 remaining"
                 flow(fill: true)
-                button "PAUSE"
+                button get_image("#{ROOT_PATH}/media/icons/pause.png"), tip: "Pause {{task}}?"
               end
             end
 
             subtitle "Up Next"
-            3.times do
+            3.times do |i|
               stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: 0xff_252525) do
                 flow(width: 1.0) do
                   tagline "GAME NAME (CHANNEL NAME)"
                   flow(fill: true)
-                  button "UP"
-                  button "DOWN"
-                  button "CANCEL", **RED_BUTTON_THEME
+                  button get_image("#{ROOT_PATH}/media/icons/up.png"), tip: "Move up in queue", enabled: i.nonzero?
+                  button get_image("#{ROOT_PATH}/media/icons/down.png"), tip: "Move down in queue", enabled: i < 2
+                  button get_image("#{ROOT_PATH}/media/icons/cross.png"), tip: "Remove from queue", margin_left: HALF_PADDING
                 end
               end
             end
