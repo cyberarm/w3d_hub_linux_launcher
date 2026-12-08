@@ -10,8 +10,8 @@ module W3DHubLauncher
 
         @games = MemCache[:applications]&.select { |app| app.type.include?("game") } || []
 
-        @current_app = @games.first
-        @current_channel = @current_app&.channels&.first
+        @current_app ||= @games.first
+        @current_channel ||= @current_app&.channels&.first
 
         @display_mode = :all_games
 
@@ -136,7 +136,7 @@ module W3DHubLauncher
         end
 
         @current_app = game
-        @current_channel = game&.channels&.first
+        @current_channel = channel || game&.channels&.first
 
         # This shouldn't be possible, but you never know...
         unless @current_app
