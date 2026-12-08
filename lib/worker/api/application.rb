@@ -28,8 +28,8 @@ module W3DHubLauncher
         end
 
         # libgosu friendly color
-        def color
-          "ff_#{extended_data("colour","#000000").sub("#", "")}".to_i(16)
+        def color(alpha: 255)
+          "#{alpha.to_s(16)}_#{extended_data("colour","#000000").sub("#", "")}".to_i(16)
         end
 
         def game?

@@ -1,13 +1,13 @@
 module W3DHubLauncher
   class States
     class Interface < W3DHubLauncher::State
-      attr_reader :application_task_status_bar_container
+      attr_reader :application_task_status_bar_container, :background_image_container
 
       def setup
         super
 
         # root container - background image
-        stack(width: 1.0, height: 1.0, background_image: safe_get_image("#{ROOT_PATH}/media/background.png"), background_image_mode: :fill) do
+        @background_image_container = stack(width: 1.0, height: 1.0, background_image: safe_get_image("#{ROOT_PATH}/media/background.png"), background_image_mode: :fill) do
           # root container - background image tint
           stack(width: 1.0, height: 1.0, background: ALPHA_BLACK) do
             # content container

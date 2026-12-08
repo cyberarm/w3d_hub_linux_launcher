@@ -201,6 +201,15 @@ module W3DHubLauncher
       def populate_game_info
         application = MemCache[:settings].application_installed?(@current_app, @current_channel)
         # pp application
+        app_id = @current_app.id
+        cache_path = "#{CACHE_PATH}/background_#{@current_app.id}.png"
+        if File.exist?(cache_path) && File.size(cache_path).positive?
+          @interface_state.background_image_container.background_image = safe_get_image(cache_path)
+        end
+        remote_image("#{CACHE_PATH}/background_#{@current_app.id}.png", url: "https://s3.w3d.cyberarm.dev/games/#{@current_app.id}/background.png", element: @interface_state.background_image_container) do |e, path|
+          next unless @current_app.id == app_id
+          @interface_state.background_image_container.background_image = safe_get_image(path)
+        end
 
         @game_info_container.clear do
           # logo
