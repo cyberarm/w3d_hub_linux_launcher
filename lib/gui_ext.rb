@@ -31,6 +31,10 @@ module W3DHubLauncher
       end
     end
 
+    def palette(color, alpha = 255)
+      W3DHubLauncher.palette(color, alpha)
+    end
+
     # Downloads requested url and on success check if host element is still in the layout and call the block if so.
     def remote_image(path, url:, element:, required_path: nil, &block)
       memcache_key = :"lock_net_download_#{element.style.tag}"

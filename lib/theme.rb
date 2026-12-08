@@ -1,12 +1,78 @@
 module W3DHubLauncher
+  # GNOME HIG Palette: https://developer.gnome.org/hig/reference/palette.html
+  PALETTE = {
+    blue_1: 0xff_99c1f1,
+    blue_2: 0xff_62a0ea,
+    blue_3: 0xff_3584e4,
+    blue_4: 0xff_1c71d8,
+    blue_5: 0xff_1a5fb4,
+
+    green_1: 0xff_8ff0a4,
+    green_2: 0xff_57e389,
+    green_3: 0xff_33d17a,
+    green_4: 0xff_2ec27e,
+    green_5: 0xff_26a269,
+
+    yellow_1: 0xff_f9f06b,
+    yellow_2: 0xff_f8e45c,
+    yellow_3: 0xff_f6d32d,
+    yellow_4: 0xff_f5c211,
+    yellow_5: 0xff_e5a50a,
+
+    orange_1: 0xff_ffbe6f,
+    orange_2: 0xff_ffa348,
+    orange_3: 0xff_ff7800,
+    orange_4: 0xff_e66100,
+    orange_5: 0xff_c64600,
+
+    red_1: 0xff_f66151,
+    red_2: 0xff_ed333b,
+    red_3: 0xff_e01b24,
+    red_4: 0xff_c01c28,
+    red_5: 0xff_a51d2d,
+
+    purple_1: 0xff_dc8add,
+    purple_2: 0xff_c061cb,
+    purple_3: 0xff_9141ac,
+    purple_4: 0xff_813d9c,
+    purple_5: 0xff_613583,
+
+    brown_1: 0xff_cdab8f,
+    brown_2: 0xff_b5835a,
+    brown_3: 0xff_986a44,
+    brown_4: 0xff_865e3c,
+    brown_5: 0xff_63452c,
+
+    light_1: 0xff_ffffff,
+    light_2: 0xff_f6f5f4,
+    light_3: 0xff_deddda,
+    light_4: 0xff_c0bfbc,
+    light_5: 0xff_9a9996,
+
+    dark_1: 0xff_77767b,
+    dark_2: 0xff_5e5c64,
+    dark_3: 0xff_3d3846,
+    dark_4: 0xff_241f31,
+    dark_5: 0xff_000000,
+  }.freeze
+
+  def self.palette(color, alpha = 0xff)
+    return PALETTE[color] if alpha == 255
+
+    gosu_color = Gosu::Color.new(PALETTE[color])
+    gosu_color.alpha = alpha
+
+    gosu_color.to_i
+  end
+
   LARGE_PADDING = 40
   PADDING = 20
   HALF_PADDING = 10
   QUARTER_PADDING = 5
 
-  ALPHA_BLACK = 0x88_000000
-  ALPHA_GRAY = 0x88_5e5c64
-  TRANSLUCENT_GRAY = 0xaa_3d3846
+  ALPHA_BLACK = palette(:dark_5, 0x88)
+  ALPHA_GRAY = palette(:dark_2, 0x88)
+  TRANSLUCENT_GRAY = palette(:dark_3, 0xaa)
 
   FONT_LIGHT = "#{ROOT_PATH}/media/fonts/NotoSans-Light.ttf"
   FONT_REGULAR = "#{ROOT_PATH}/media/fonts/NotoSans-Regular.ttf"
@@ -28,41 +94,41 @@ module W3DHubLauncher
   NINE_SLICE_SQUARE = "#{ROOT_PATH}/media/ui/square.png"
 
   CTA_BUTTON_THEME = {
-    color: 0xff_ffffff,
-    background_nine_slice_color: 0xff_1c71d8,
+    color: palette(:light_1),
+    background_nine_slice_color: palette(:blue_4),
     hover: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_3584e4
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:blue_3),
     },
     active: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_1a5fb4
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:blue_5)
     }
   }
 
   RED_BUTTON_THEME = {
-    color: 0xff_ffffff,
-    background_nine_slice_color: 0xff_a51d2d,
+    color: palette(:light_1),
+    background_nine_slice_color: palette(:red_5),
     hover: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_e01b24
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:red_3)
     },
     active: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_c01c28
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:red_4)
     }
   }
 
   UPDATE_BUTTON_THEME = {
-    color: 0xff_ffffff,
-    background_nine_slice_color: 0xff_e66100,
+    color: palette(:light_1),
+    background_nine_slice_color: palette(:orange_4),
     hover: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_ff7800
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:orange_3)
     },
     active: {
-      color: 0xff_ffffff,
-      background_nine_slice_color: 0xff_c64600
+      color: palette(:light_1),
+      background_nine_slice_color: palette(:orange_5)
     }
   }
 
@@ -71,13 +137,13 @@ module W3DHubLauncher
       text_static: true,
       font: FONT_REGULAR,
       text_shadow: true,
-      text_shadow_color: 0x44_000000
+      text_shadow_color: palette(:dark_5, 0x44)
     },
     Link: {
       font: FONT_REGULAR,
       color: 0xff_bbbbbb,
       hover: {
-        color: 0xff_ffffff
+        color: palette(:light_1)
       },
       active: {
         color: 0xff_888888
@@ -107,30 +173,30 @@ module W3DHubLauncher
     Button: {
       font: FONT_BOLD,
       text_shadow: false,
-      color: 0xff_ffffff,
-      background: 0,#x88_5e5c64,
+      color: palette(:light_1),
+      background: 0,
       padding_left: HALF_PADDING,
       padding_right: HALF_PADDING,
       border_color: 0,
       background_nine_slice: NINE_SLICE_ROUNDED,
       background_nine_slice_from_edge: NINE_SLICE_EDGE,
       background_nine_slice_mode: :stretched,
-      background_nine_slice_color: 0x88_5e5c64,
+      background_nine_slice_color: palette(:dark_2, 0x88),
       border_thickness: 0,
       hover: {
-        color: 0xcc_ffffff,
+        color: palette(:light_1, 0xcc),
         background: 0,
-        background_nine_slice_color: 0xff_5e5c64
+        background_nine_slice_color: palette(:dark_2)
       },
       active: {
-        color: 0x88_ffffff,
+        color: palette(:light_1, 0x88),
         background: 0,
-        background_nine_slice_color: 0xaa_5e5c64
+        background_nine_slice_color: palette(:dark_2, 0xaa)
       },
       disabled: {
-        color: 0x88_c0bfbc,
+        color: palette(:light_4, 0x88),
         background: 0,
-        background_nine_slice_color: 0xaa_77767b
+        background_nine_slice_color: palette(:dark_1, 0xaa)
       }
     },
     ToggleButton: {
@@ -145,31 +211,23 @@ module W3DHubLauncher
       text_size: 24,
       font: FONT_REGULAR,
       padding_left: HALF_PADDING
-      # background: 0xaa_000000,
-      # border_color: 0xff_000000,
-      # hover: {
-      #   background: 0xaa_222222
-      # },
-      # active: {
-      #   background: 0xaa_444444
-      # }
     },
     Menu: {
       border_thickness: 1,
-      border_color: 0xff_000000
+      border_color: palette(:dark_5)
     },
     MenuItem: {
       text_size: 24,
       text_align: :left,
       font: FONT_REGULAR,
       background_nine_slice: NINE_SLICE_SQUARE,
-      background: 0xee_000000,
-      border_color: 0xaa_000000,
+      background: palette(:dark_5, 0xee),
+      border_color: palette(:dark_5, 0xaa),
       hover: {
-        background: 0xee_222222
+        background: palette(:dark_4, 0xee)
       },
       active: {
-        background: 0xee_444444
+        background: palette(:dark_2, 0xee)
       }
     },
     Progress: {
@@ -178,8 +236,8 @@ module W3DHubLauncher
       background_nine_slice: NINE_SLICE_ROUNDED_TINY,
       background_nine_slice_from_edge: NINE_SLICE_EDGE_TINY,
       background_nine_slice_mode: :stretched,
-      background_nine_slice_color: 0x88_5e5c64,
-      fraction_background: 0xff_1a5fb4,
+      background_nine_slice_color: palette(:dark_2, 0x88),
+      fraction_background: palette(:blue_5),
       border_thickness: 0,
     },
     ToolTip: {
@@ -189,7 +247,7 @@ module W3DHubLauncher
       background_nine_slice: NINE_SLICE_ROUNDED,
       background_nine_slice_from_edge: NINE_SLICE_EDGE,
       background_nine_slice_mode: :stretched,
-      background_nine_slice_color: 0xcc_000000,
+      background_nine_slice_color: palette(:dark_5, 0xcc),
       border_thickness: 0
     },
     all_button: {
@@ -211,9 +269,9 @@ module W3DHubLauncher
       background_nine_slice_from_edge: NINE_SLICE_EDGE,
       background_nine_slice_color: 0,
       disabled: { # fake disabled: styling the "selected" app uses
-        color: 0xff_ffffff,
-        background_nine_slice_color: 0x88_5e5c64,
-        border_color_bottom: 0xff_3584e4
+        color: palette(:light_1),
+        background_nine_slice_color: palette(:dark_2, 0x88),
+        border_color_bottom: palette(:blue_3)
       }
     },
     dialog: {
@@ -221,7 +279,7 @@ module W3DHubLauncher
       v_align: :center,
       background_nine_slice: NINE_SLICE_ROUNDED,
       background_nine_slice_from_edge: NINE_SLICE_EDGE,
-      background_nine_slice_color: 0xee_63452c
+      background_nine_slice_color: palette(:brown_5, 0xee)
     },
     dialog_container: {
       width: 1.0,
