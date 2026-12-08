@@ -20,6 +20,14 @@ module W3DHubLauncher
 
             flow(fill: true)
 
+            directory_size = Dir.glob("#{MemCache[:settings].preferences.launcher_package_cache_directory}/**/**").map { |f| File.file?(f) ? File.size(f) : 0}.sum
+            button "Clear Cache: #{W3DHubLauncher.format_size(directory_size)}", tip: "Delete contents of #{MemCache[:settings].preferences.launcher_package_cache_directory}" do |btn|
+              FileUtils.remove_dir(MemCache[:settings].preferences.launcher_package_cache_directory, force: true)
+              btn.value = "Clear Cache: 0 B"
+            end
+
+            flow(fill: true)
+
             @accept_button = button "Save", **CTA_BUTTON_THEME do |btn|
               form_commit(btn)
             end
