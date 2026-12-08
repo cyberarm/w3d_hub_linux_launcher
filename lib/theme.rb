@@ -250,17 +250,7 @@ module W3DHubLauncher
       background_nine_slice_color: palette(:dark_5, 0xcc),
       border_thickness: 0
     },
-    all_button: {
-      background_nine_slice: NINE_SLICE_ROUNDED,
-      background_nine_slice_from_edge: NINE_SLICE_EDGE,
-      background_nine_slice_color: ALPHA_GRAY,
-      hover: {
-        background_nine_slice_color: ALPHA_BLACK
-      },
-      active: {
-        background_nine_slice_color: ALPHA_GRAY
-      }
-    },
+
     app_icon_button: {
       height: 1.0,
       padding: HALF_PADDING,
@@ -293,4 +283,6 @@ module W3DHubLauncher
       background_nine_slice_color: ALPHA_BLACK
     }
   }
+
+  THEME[:all_button] = THEME[:Button]
 end
