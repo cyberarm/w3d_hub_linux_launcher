@@ -16,7 +16,7 @@ module W3DHubLauncher
           @initialization_acceptable = false
           @step_count = @steps.size
 
-          stack(width: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_TOP, background_nine_slice_from_edge: 8, background_nine_slice_color: 0x11_ffffff, padding: HALF_PADDING) do
+          stack(width: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_TOP, background_nine_slice_from_edge: 8, background_nine_slice_color: palette(:light_1, 0x11), padding: HALF_PADDING) do
             banner "Establishing Battlefield Control", width: 1.0, text_align: :center
             tagline "Please stand by...", width: 1.0, text_align: :center
           end
@@ -66,11 +66,11 @@ module W3DHubLauncher
           Worker::Api.dns_resolution do |result|
             @initialization_container.append do
               if result.okay?
-                caption "DNS Resolution <c=0f0>OK</c>", margin_left: LARGE_PADDING
+                caption "DNS Resolution <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                 next_step
               else
-                caption "DNS Resolution <c=f00>FAILED</c>", margin_left: LARGE_PADDING
-                caption "Failed to resolve: #{result.error}", color: 0xff_ff0000, margin_left: LARGE_PADDING * 2
+                caption "DNS Resolution <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                caption "Failed to resolve: #{result.error}", color: palette(:red_5), margin_left: LARGE_PADDING * 2
               end
             end
           end
@@ -87,14 +87,14 @@ module W3DHubLauncher
 
               @initialization_container.append do
                 if hash["name"] && Gem::Version.new(hash["name"].sub("v", "")) > Gem::Version.new(W3DHubLauncher::VERSION)
-                  caption "Launcher update available <c=0f0>#{hash["version"]}</c> (#{W3DHubLauncher::VERSION} running)", margin_left: LARGE_PADDING
+                  caption "Launcher update available <c=#{palette(:green_3).to_s(16)}>#{hash["version"]}</c> (#{W3DHubLauncher::VERSION} running)", margin_left: LARGE_PADDING
                 else
-                  caption "Launcher version <c=0f0>OK</c>", margin_left: LARGE_PADDING
+                  caption "Launcher version <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                 end
               end
             else
               @initialization_container.append do
-                caption "Fetch latest launcher version <c=f80>FAILED</c>", margin_left: LARGE_PADDING
+                caption "Fetch latest launcher version <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
               end
             end
 
@@ -112,9 +112,9 @@ module W3DHubLauncher
             if !MemCache[:servers].nil? || counter >= 5
               @initialization_container.append do
                 if MemCache[:servers]
-                  caption "Received #{MemCache[:servers].size} servers <c=0f0>OK</c>", margin_left: LARGE_PADDING
+                  caption "Received #{MemCache[:servers].size} servers <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                 else
-                  caption "Failed to retrieve server listing.", color: 0xff_ff8800, margin_left: LARGE_PADDING
+                  caption "Failed to retrieve server listing.", color: palette(:orange_3), margin_left: LARGE_PADDING
                 end
 
                 timer.cancel
@@ -151,13 +151,13 @@ module W3DHubLauncher
                 Worker::Api.update_settings(MemCache[:settings]) do |settings_result|
                   if settings_result.okay?
                     @initialization_container.append do
-                      caption "Refresh session <c=0f0>OK</c>", margin_left: LARGE_PADDING
+                      caption "Refresh session <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                     end
 
                     next_step
                   else
                     @initialization_container.append do
-                      caption "Refresh session <c=f80>FAILED</c>", margin_left: LARGE_PADDING
+                      caption "Refresh session <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                     end
                     MemCache[:account_session_expired] = true
 
@@ -166,7 +166,7 @@ module W3DHubLauncher
                 end
               else
                 @initialization_container.append do
-                  caption "Refresh session <c=f80>FAILED</c>", margin_left: LARGE_PADDING
+                  caption "Refresh session <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                 end
                 MemCache[:account_session_expired] = true
 
@@ -192,13 +192,13 @@ module W3DHubLauncher
               MemCache[:applications] = applications
 
               @initialization_container.append do
-                caption "Received #{MemCache[:applications].select(&:game?).size} applications <c=0f0>OK</c>", margin_left: LARGE_PADDING
+                caption "Received #{MemCache[:applications].select(&:game?).size} applications <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
               end
 
               next_step
             else
               @initialization_container.append do
-                caption "A fatal error occurred while getting application data.", margin_left: LARGE_PADDING, color: 0xaa_ff0000
+                caption "A fatal error occurred while getting application data.", margin_left: LARGE_PADDING, color: palette(:red_5)
               end
             end
           end
@@ -209,7 +209,7 @@ module W3DHubLauncher
 
           @initialization_container.append do
             stack(fill: true)
-            caption "All required systems operational", color: 0xff_00ff00, width: 1.0, text_v_align: :center, text_align: :center
+            caption "All required systems operational", color: palette(:green_3), width: 1.0, text_v_align: :center, text_align: :center
             banner "Battlefield control established".upcase, width: 1.0, text_v_align: :center, text_align: :center
           end
           @progress_bar.hide

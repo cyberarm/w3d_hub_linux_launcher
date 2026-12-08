@@ -15,7 +15,7 @@ module W3DHubLauncher
               # header bar container
               flow(width: 1.0, height: 100, margin_bottom: PADDING) do |c|
                 # logo + menu button
-                button(safe_get_image("#{ROOT_PATH}/media/logo.png"), height: 1.0, background: 0, border_color: 0, hover: { background: 0 }, active: { background: 0, color: 0xff_ffffff }) do |btn|
+                button(safe_get_image("#{ROOT_PATH}/media/logo.png"), height: 1.0, background: 0, border_color: 0, hover: { background: 0 }, active: { background: 0, color: palette(:light_1) }) do |btn|
                   menu(parent: btn) do
                     menu_item("Settings") do
                       dialog(Dialog::LauncherSettings)
@@ -39,7 +39,7 @@ module W3DHubLauncher
                     link("SERVERS",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::ServerBrowser) }
                     stack(fill: true)
                     stack(v_align: :center) do
-                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, color: 0xff_bbbbbb, padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
+                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, color: palette(:dark_2), padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
                         dialog(Dialog::Downloads)
                       end
                     end
@@ -55,7 +55,7 @@ module W3DHubLauncher
                     progress(width: 1.0, fraction: 0.0, tag: :status_bar_progress)
                     flow(height: 2)
                     # overall task progress
-                    progress(width: 1.0, fraction: 0.0, tag: :status_bar_progress_total, fraction_background: 0xff_26a269)
+                    progress(width: 1.0, fraction: 0.0, tag: :status_bar_progress_total, fraction_background: palette(:green_5))
                   end
                 end
 
@@ -98,7 +98,7 @@ module W3DHubLauncher
 
                         # friend avatar container
                         stack(width: 48 + HALF_PADDING, height: 1.0, margin_left: HALF_PADDING, background_image: rounded_avatar(safe_get_image("#{ROOT_PATH}/media/default.png")), background_image_mode: :fill) do
-                          stack(width: 12, height: 12, v_align: :bottom, h_align: :right, background_image: safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), background_image_color: 0xff_26a269)
+                          stack(width: 12, height: 12, v_align: :bottom, h_align: :right, background_image: safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), background_image_color: palette(:green_5))
                         end
                         # friend name and status container
                         stack(fill: true, height: 1.0, margin_left: HALF_PADDING, margin_right: HALF_PADDING) do
@@ -153,7 +153,7 @@ module W3DHubLauncher
               server.current_map,
               text_border: true,
               text_border_size: 1,
-              text_border_color: 0xaa_000000,
+              text_border_color: palette(:dark_5, 0xaa),
               text_shadow: false,
               width: 1.0,
               height: 1.0,
@@ -259,7 +259,7 @@ module W3DHubLauncher
 
                 next if team.players.empty?
 
-                flow(width: 1.0, height: 2, background: 0xaa_000000)
+                flow(width: 1.0, height: 2, background: palette(:dark_5, 0xaa))
 
                 flow(width: 1.0) do
                   stack(fill: true, margin_right: HALF_PADDING) do
@@ -283,7 +283,7 @@ module W3DHubLauncher
                 end
 
                 team.players.sort_by(&:score).reverse.each_with_index do |player, i|
-                  flow(width: 1.0, background: i.odd? ? 0 : 0xaa_000000) do
+                  flow(width: 1.0, background: i.odd? ? 0 : palette(:dark_5, 0xaa)) do
                     stack(fill: true, margin_right: HALF_PADDING) do
                       inscription player.name, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.name
                     end
@@ -352,11 +352,11 @@ module W3DHubLauncher
               v_align: :bottom,
               h_align: :right,
               background_image: safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"),
-              background_image_color: 0xff_77767b,
+              background_image_color: palette(:dark_1),
               tag: :account_online_state
             ) do
               if account.signed_in?
-                image safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), width: 1.0, height: 1.0, color: 0xff_26a269, padding: 1
+                image safe_get_image("#{ROOT_PATH}/media/ui/circle_small.png"), width: 1.0, height: 1.0, color: palette(:green_5), padding: 1
               end
             end
           end

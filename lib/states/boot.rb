@@ -7,7 +7,7 @@ module W3DHubLauncher
         # root container - background image
         stack(width: 1.0, height: 1.0, background_image: safe_get_image("#{ROOT_PATH}/media/background.png"), background_image_mode: :fill) do
           # root container - background image tint
-          flow(width: 1.0, height: 1.0, background: 0xaa_000000) do
+          flow(width: 1.0, height: 1.0, background: palette(:dark_5, 0xaa)) do
             # content container
             stack(fill: true, height: 1.0, margin: PADDING, margin_right: PADDING) do
               # header bar container

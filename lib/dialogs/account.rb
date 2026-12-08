@@ -19,11 +19,11 @@ module W3DHubLauncher
             @password = edit_line "", type: :password, width: 1.0
 
             flow(width: 1.0, margin_top: LARGE_PADDING, margin_bottom: LARGE_PADDING) do
-              flow(fill: true, height: 2, v_align: :center, background: 0xff_000000)
+              flow(fill: true, height: 2, v_align: :center, background: palette(:dark_5))
 
               tagline "OR", margin_left: HALF_PADDING, margin_right: HALF_PADDING
 
-              flow(fill: true, height: 2, v_align: :center, background: 0xff_000000)
+              flow(fill: true, height: 2, v_align: :center, background: palette(:dark_5))
             end
 
             tagline "Sign in with access token"

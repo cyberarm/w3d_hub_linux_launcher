@@ -19,7 +19,7 @@ module W3DHubLauncher
         flow(width: 1.0, height: 60) do
           widget(width: 220, height: 1.0, style_class: [:all_button]) do |w|
             flow(width: 1.0, height: 40, margin_left: PADDING, v_align: :center) do
-              image safe_get_image("#{ROOT_PATH}/media/icons/menuGrid.png"), height: 40, color: 0xff_bbbbbb
+              image safe_get_image("#{ROOT_PATH}/media/icons/menuGrid.png"), height: 40, color: palette(:light_4)
               link "ALL GAMES", text_size: 24, font: FONT_BLACK, height: 1.0, text_v_align: :center
             end
             w.subscribe(:clicked_left_mouse_button) do
@@ -62,7 +62,7 @@ module W3DHubLauncher
 
           # game events and news container
           stack(fill: true, height: 1.0, margin_left: PADDING, scroll: true) do
-            @event_container = stack(width: 1.0, padding: PADDING, margin_left: PADDING, margin_bottom: PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: 0x88_26a269) do
+            @event_container = stack(width: 1.0, padding: PADDING, margin_left: PADDING, margin_bottom: PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: palette(:green_5, 0x88)) do
             end
 
             # news container
@@ -264,13 +264,13 @@ module W3DHubLauncher
 
               button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), tip: "Options", height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
                 menu(parent: btn) do
-                  menu_item("v#{application.version}", enabled: false, disabled: { color: 0xdd_ffffff }, tip: "Installed application version")
-                  stack(width: 1.0, height: 2, background: 0xff_bbbbbb)
+                  menu_item("v#{application.version}", enabled: false, disabled: { color: palette(:light_1, 0xdd) }, tip: "Installed application version")
+                  stack(width: 1.0, height: 2, background: palette(:light_4))
                   menu_item("Installation Folder", tip: "Open application installation folder:\n#{application.installation_path}") do
                     SDL.OpenURL("file://#{application.installation_path}")
                   end
                   menu_item("Screenshots Folder", tip: "Open application installation folder:\n#{Dir.home}/Documents/W3D Hub/#{application.id}-#{application.channel}/Screenshots")
-                  stack(width: 1.0, height: 2, background: 0xff_bbbbbb)
+                  stack(width: 1.0, height: 2, background: palette(:light_4))
                   menu_item("Application Settings", tip: "Edit application launch options") do
                     dialog(Dialog::ApplicationSettings, application: application, app: @current_app)
                   end
@@ -282,7 +282,7 @@ module W3DHubLauncher
                     end
                     menu_item("Check for Updates", tip: "Manually check for application updates")
                   end
-                  stack(width: 1.0, height: 2, background: 0xff_bbbbbb)
+                  stack(width: 1.0, height: 2, background: palette(:light_4))
                   if @current_app.servicable?
                     menu_item("Move Installation", tip: "Move application installation to a different directory or disk", enabled: false) do
                       dialog(Dialog::MoveApplication, application: application, app: @current_app, channel: @current_channel, context: self)
@@ -330,7 +330,7 @@ module W3DHubLauncher
           event = app_events.sort_by(&:start_time).first
 
           @event_container.clear do
-            caption "Upcoming Event".upcase, color: 0xaa_ffffff
+            caption "Upcoming Event".upcase, color: palette(:light_1, 0xaa)
             tagline event.title # "Red Alert: A Path Beyond Game Night"
             caption event.start_time.strftime("%B %e, %Y • %T") # "July 11, 2028"
           end

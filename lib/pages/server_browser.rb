@@ -10,7 +10,7 @@ module W3DHubLauncher
         flow(width: 1.0, height: 60) do
           widget(width: 220, height: 1.0, style_class: [:all_button]) do |w|
             flow(width: 1.0, height: 40, margin_left: PADDING, v_align: :center) do
-              image safe_get_image("#{ROOT_PATH}/media/icons/menuGrid.png"), height: 40, color: 0xff_bbbbbb
+              image safe_get_image("#{ROOT_PATH}/media/icons/menuGrid.png"), height: 40, color: palette(:light_4)
               link "ALL SERVERS", text_size: 24, font: FONT_BLACK, height: 1.0, text_v_align: :center
             end
 
@@ -151,7 +151,7 @@ module W3DHubLauncher
       def populate_server(server)
         app = MemCache[:applications].find { |a| a.id == server.game }
 
-        widget(tag: :"server_#{server.id}", width: 1.0, height: 56 + PADDING, padding_top: HALF_PADDING, padding_bottom: HALF_PADDING, margin_bottom: HALF_PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: server.channel != "testing" ? ALPHA_GRAY : 0xaa_c64600, hover: { background_nine_slice_color: 0xff_5e5c64 } , active: { background_nine_slice_color: 0xaa_5e5c64 }) do |w|
+        widget(tag: :"server_#{server.id}", width: 1.0, height: 56 + PADDING, padding_top: HALF_PADDING, padding_bottom: HALF_PADDING, margin_bottom: HALF_PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: server.channel != "testing" ? ALPHA_GRAY : palette(:orange_5, 0xaa), hover: { background_nine_slice_color: palette(:dark_2) } , active: { background_nine_slice_color: palette(:dark_2, 0xaa) }) do |w|
           # app icon container
           image(safe_get_image("#{CACHE_PATH}/icon_#{app.id}.png"), tip: app.name, width: 56, height: 1.0, margin_left: HALF_PADDING)
 

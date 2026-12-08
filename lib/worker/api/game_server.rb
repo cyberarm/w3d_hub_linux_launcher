@@ -99,13 +99,13 @@ module W3DHubLauncher
         def ping_score_color
           case ping
           when 0..49 # gentle green
-            0xff_26a269
+            W3DHubLauncher.palette(:green_5)
           when 50..149 # rich orange
-            0xff_e5a50a
+            W3DHubLauncher.palette(:yellow_5)
           when 150..200 # dark red
-            0xff_a51d2d
+            W3DHubLauncher.palette(:red_5)
           else # dark gray
-            0xff_3d3846
+            W3DHubLauncher.palette(:dark_3)
           end
         end
 

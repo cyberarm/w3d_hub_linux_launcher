@@ -11,7 +11,7 @@ module W3DHubLauncher
 
           stack(style_class: [:dialog_container]) do
             subtitle "Installing / Updating"
-            stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, padding: HALF_PADDING, background: 0xff_252525) do
+            stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, padding: HALF_PADDING, background: palette(:dark_4)) do
               flow(width: 1.0) do
                 tagline "GAME NAME (CHANNEL NAME)"
                 flow(fill: true)
@@ -30,7 +30,7 @@ module W3DHubLauncher
                 flow(fill: true)
                 para "63.00%", font: FONT_MONO
               end
-              progress fraction: 0.63, width: 1.0, margin_left: PADDING, fraction_background: 0xff_00ff00
+              progress fraction: 0.63, width: 1.0, margin_left: PADDING, fraction_background: palette(:green_5)
 
               flow(width: 1.0, margin_left: PADDING, margin_top: HALF_PADDING) do
                 inscription "Estimated 04:23 remaining"
@@ -41,7 +41,7 @@ module W3DHubLauncher
 
             subtitle "Up Next"
             3.times do |i|
-              stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: 0xff_252525) do
+              stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: palette(:dark_4)) do
                 flow(width: 1.0) do
                   tagline "GAME NAME (CHANNEL NAME)"
                   flow(fill: true)
@@ -54,7 +54,7 @@ module W3DHubLauncher
 
             subtitle "Completed"
             5.times do
-              stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: 0xff_252525) do
+              stack(width: 1.0, margin_bottom: HALF_PADDING, margin_left: PADDING, background: palette(:dark_4)) do
                 flow(width: 1.0) do
                   stack do
                     tagline "GAME NAME (CHANNEL NAME)"
