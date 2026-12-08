@@ -134,7 +134,7 @@ module W3DHubLauncher
       }
     },
     ToggleButton: {
-      image_height: PADDING + HALF_PADDING,
+      height: PADDING + HALF_PADDING,
       checkmark_image: "#{ROOT_PATH}/media/icons/checkmark.png"
     },
     EditLine: {
@@ -205,7 +205,6 @@ module W3DHubLauncher
     },
     app_icon_button: {
       height: 1.0,
-      image_height: 1.0,
       padding: HALF_PADDING,
       border_thickness_bottom: 3,
       background_nine_slice: NINE_SLICE_ROUNDED_TOP,

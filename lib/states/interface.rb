@@ -15,7 +15,7 @@ module W3DHubLauncher
               # header bar container
               flow(width: 1.0, height: 100, margin_bottom: PADDING) do |c|
                 # logo + menu button
-                button(safe_get_image("#{ROOT_PATH}/media/logo.png"), image_height: 1.0, background: 0, border_color: 0, hover: { background: 0 }, active: { background: 0, color: 0xff_ffffff }) do |btn|
+                button(safe_get_image("#{ROOT_PATH}/media/logo.png"), height: 1.0, background: 0, border_color: 0, hover: { background: 0 }, active: { background: 0, color: 0xff_ffffff }) do |btn|
                   menu(parent: btn) do
                     menu_item("Settings") do
                       dialog(Dialog::LauncherSettings)
@@ -39,7 +39,7 @@ module W3DHubLauncher
                     link("SERVERS",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::ServerBrowser) }
                     stack(fill: true)
                     stack(v_align: :center) do
-                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), image_height: 40, color: 0xff_bbbbbb, padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
+                      button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, color: 0xff_bbbbbb, padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
                         dialog(Dialog::Downloads)
                       end
                     end
@@ -80,8 +80,8 @@ module W3DHubLauncher
                   # friend management container
                   flow(width: 1.0, height: 60) do
                     flow(width: 1.0, v_align: :center) do
-                      button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), image_height: 1.0
-                      button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), image_height: 1.0, margin_left: HALF_PADDING
+                      button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), height: 1.0
+                      button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), height: 1.0, margin_left: HALF_PADDING
                       edit_line "", margin_left: HALF_PADDING, fill: true, height: 1.0
                     end
                   end
