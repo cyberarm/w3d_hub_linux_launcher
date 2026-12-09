@@ -50,8 +50,14 @@ module W3DHubLauncher
           end
         end
 
-        # game content container
-        @servers_container = stack(width: 1.0, fill: true, margin_top: LARGE_PADDING, scroll: true) do
+        flow(width: 1.0, fill: true) do
+          # server list container
+          @server_list_container = stack(fill: true, height: 1.0, margin_top: LARGE_PADDING, scroll: true) do
+          end
+
+          # server details container
+          @server_details_container = stack(width: 400, height: 1.0, margin_top: LARGE_PADDING, margin_left: LARGE_PADDING, padding: PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: ALPHA_GRAY) do
+          end
         end
 
         # FIXME: Remember and use last used filter
@@ -65,8 +71,6 @@ module W3DHubLauncher
         CyberarmEngine::EventBus.subscribe("game_server_added", self, :handle_game_server_updated) # <- not a typo
         CyberarmEngine::EventBus.subscribe("game_server_updated", self, :handle_game_server_updated)
         CyberarmEngine::EventBus.subscribe("game_server_removed", self, :handle_game_server_removed)
-
-        @parent.show_server_details_panel
       end
 
       def blur
@@ -76,15 +80,13 @@ module W3DHubLauncher
         CyberarmEngine::EventBus.unsubscribe("game_server_added", self)
         CyberarmEngine::EventBus.unsubscribe("game_server_updated", self)
         CyberarmEngine::EventBus.unsubscribe("game_server_removed", self)
-
-        @parent.hide_server_details_panel
       end
 
       def handle_game_server_pings(payload)
         addresses = payload.keys
 
         MemCache[:servers]&.select { |s| addresses.include?(s.address) }&.each do |server|
-          w = find_element_by_tag(@servers_container, :"server_#{server.id}")
+          w = find_element_by_tag(@server_list_container, :"server_#{server.id}")
           ping_label = find_element_by_tag(w, :ping_label)
           ping_bar = find_element_by_tag(w, :ping_bar)
 
@@ -110,7 +112,7 @@ module W3DHubLauncher
       def handle_game_server_updated(payload)
         game_server = Worker::Api::GameServer.new(payload)
 
-        w = find_element_by_tag(@servers_container, :"server_#{game_server.id}")
+        w = find_element_by_tag(@server_list_container, :"server_#{game_server.id}")
         if w
           # update existing server widget
           name_label = find_element_by_tag(w, :name_label)
@@ -127,8 +129,8 @@ module W3DHubLauncher
 
         # ensure we don't add servers that are meant to be filtered out
         elsif @games_filter.empty? || @games_filter.include?(game_server.game)
-          @servers_container.append do
-            populate_server(game_server)
+          @server_list_container.append do
+            populate_server_item(game_server)
           end
         end
 
@@ -136,19 +138,19 @@ module W3DHubLauncher
       end
 
       def handle_game_server_removed(payload)
-        w = find_element_by_tag(@servers_container, :"server_#{payload["id"]}")
-        @servers_container.remove(w)
+        w = find_element_by_tag(@server_list_container, :"server_#{payload["id"]}")
+        @server_list_container.remove(w)
       end
 
       def populate_server_list
-        @servers_container.clear do
+        @server_list_container.clear do
           (MemCache[:servers] || []).select { |s| @games_filter.empty? ? true : @games_filter.include?(s.game) }.sort_by { |s| [s.player_count, -s.ping] }.reverse.each do |server|
-            populate_server(server)
+            populate_server_item(server)
           end
         end
       end
 
-      def populate_server(server)
+      def populate_server_item(server)
         app = MemCache[:applications].find { |a| a.id == server.game }
 
         widget(tag: :"server_#{server.id}", width: 1.0, height: 56 + PADDING, padding_top: HALF_PADDING, padding_bottom: HALF_PADDING, margin_bottom: HALF_PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: server.channel != "testing" ? ALPHA_GRAY : palette(:orange_5, 0xaa), hover: { background_nine_slice_color: palette(:dark_2) } , active: { background_nine_slice_color: palette(:dark_2, 0xaa) }) do |w|
@@ -193,7 +195,180 @@ module W3DHubLauncher
           w.subscribe(:clicked_left_mouse_button) do
             current_server = (MemCache[:servers] || []).find { |s| s.id == server.id }
 
-            @parent.populate_server_information(current_server)
+            populate_server_information(current_server)
+          end
+        end
+      end
+
+
+      def populate_server_information(server)
+        # FIXME: check server channel against application channel's `server_channel`
+        application = MemCache[:settings].applications.find { |app| app.id == server.game && app.channel == server.channel }
+        # channel = MemCache[:applications].find { |appl| appl.id == application&.id }&.channels&.find { |c| c.id == application&.channel }
+
+        @server_details_container.clear do
+          tagline server.name, width: 1.0, text_wrap: :none, tip: server.name
+
+          flow(width: 1.0, margin_top: PADDING) do
+            button "JOIN SERVER", **CTA_BUTTON_THEME, width: 1.0, enabled: !application.nil?, tip: application.nil? ? "Application not installed" : "" do
+              ApplicationHelper.join_server(application, server)
+            end
+          end
+
+          stack(width: 1.0, fill: true, scroll: true, margin_top: PADDING) do
+            stack(width: 1.0, height: (@server_details_container.content_width / 640.0) * 360, tag: :map_image, background_image: safe_get_image(server.map_preview_image_path, fallback_path: "#{ROOT_PATH}/media/default_map_preview.png")) do
+              caption(
+                server.current_map,
+                text_border: true,
+                text_border_size: 1,
+                text_border_color: palette(:dark_5, 0xaa),
+                text_shadow: false,
+                width: 1.0,
+                height: 1.0,
+                padding_bottom: HALF_PADDING,
+                text_align: :center,
+                text_v_align: :bottom,
+                tip: server.current_map
+              )
+            end
+            unless File.exist?(server.map_preview_image_path)
+              Worker::Api.server_map_image(server) do |result, status|
+                # If the requested image is still the needed image?
+                next unless result.okay?
+
+                map_image_container = find_element_by_tag(@server_details_container, :map_image)
+                next unless map_image_container
+
+                post_process_map_preview_image(result.data["image_path"])
+                map_image_container.background_image = safe_get_image(result.data["image_path"])
+              end
+            end
+
+            # misc. server details
+            stack(width: 1.0, padding: HALF_PADDING, margin_top: PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: ALPHA_GRAY) do
+              flow(width: 1.0) do
+                stack(width: 1.0 / 3) do
+                  caption "Map", text_wrap: :none, tip: "Map", width: 1.0
+                  inscription server.current_map, text_wrap: :none, width: 1.0, tip: server.current_map
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  display_ping = server.ping == Worker::Api::GameServer::BAD_OR_UNKNOWN_PING ? "?" : format("%dms", server.ping)
+                  caption "Ping", text_wrap: :none, tip: "Ping", width: 1.0
+                  inscription display_ping, text_wrap: :none, width: 1.0, tip: display_ping
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  caption "Players", text_wrap: :none, tip: "Players", width: 1.0
+                  inscription format("%d/%d", server.player_count, server.max_players), text_wrap: :none, width: 1.0, tip: format("%d/%d", server.player_count, server.max_players)
+                end
+              end
+
+              flow(width: 1.0) do
+                stack(width: 1.0 / 3) do
+                  caption "Next Map", text_wrap: :none, tip: "Next Map", width: 1.0
+                  inscription server.next_map, text_wrap: :none, width: 1.0, tip: server.next_map
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  caption "Time", text_wrap: :none, tip: "Time", width: 1.0
+                  inscription server.time_elapsed, text_wrap: :none, width: 1.0, tip: server.time_elapsed
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  caption "Time Left", text_wrap: :none, tip: "Time Left", width: 1.0
+                  inscription server.time_remaining, text_wrap: :none, width: 1.0, tip: server.time_remaining
+                end
+              end
+
+              flow(width: 1.0) do
+                stack(width: 1.0 / 3) do
+                  caption "Region", text_wrap: :none, tip: "Region", width: 1.0
+                  inscription server.region, text_wrap: :none, width: 1.0, tip: server.region
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  caption "Channel", text_wrap: :none, tip: "Channel", width: 1.0
+                  inscription server.channel, text_wrap: :none, width: 1.0, tip: server.channel
+                end
+                stack(width: 1.0 / 3, margin_left: HALF_PADDING) do
+                  caption "Version", text_wrap: :none, tip: "Version", width: 1.0
+                  inscription server.version, text_wrap: :none, width: 1.0, tip: server.version
+                end
+              end
+            end
+
+            # team data
+            server.teams.each do |team|
+              # ignore empty, non-standard teams
+              next if !team.id.between?(0, 1) && team.players.empty?
+
+              stack(width: 1.0, margin_top: PADDING, padding: HALF_PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: ALPHA_GRAY) do
+                tagline team.name, text_wrap: :none, tip: team.name
+
+                flow(width: 1.0) do
+                  stack(width: 1 / 4.0) do
+                    caption "Score", text_wrap: :none, tip: "Score"
+                    inscription team.score, text_wrap: :none, tip: team.score
+                  end
+                  stack(width: 1 / 4.0, margin_left: HALF_PADDING) do
+                    caption "Kills", text_wrap: :none, tip: "Kills"
+                    inscription team.kills, text_wrap: :none, tip: team.kills
+                  end
+                  stack(width: 1 / 4.0, margin_left: HALF_PADDING) do
+                    caption "Deaths", text_wrap: :none, tip: "Deaths"
+                    inscription team.deaths, text_wrap: :none, tip: team.deaths
+                  end
+                  stack(width: 1 / 4.0, margin_left: HALF_PADDING) do
+                    caption "Players", text_wrap: :none, tip: "Players"
+                    inscription format("%d/%d", team.players.size, server.max_players), text_wrap: :none, tip: format("%d/%d", team.players.size, server.max_players)
+                  end
+                end
+
+                next if team.players.empty?
+
+                flow(width: 1.0, height: 2, background: palette(:dark_5, 0xaa))
+
+                flow(width: 1.0) do
+                  stack(fill: true, margin_right: HALF_PADDING) do
+                    inscription "Name", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Name"
+                  end
+                  stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                    inscription "Score", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Score"
+                  end
+                  stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                    inscription "Kills", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Kills"
+                  end
+                  stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                    inscription "Deaths", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Deaths"
+                  end
+                  # stack(width: 1 / 8.0, margin_right: HALF_PADDING) do
+                  #   inscription "Ping", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Ping"
+                  # end
+                  # stack(width: 1 / 6.0) do
+                  #   inscription "Time", width: 1.0, text_wrap: :none, font: FONT_BOLD, tip: "Time"
+                  # end
+                end
+
+                team.players.sort_by(&:score).reverse.each_with_index do |player, i|
+                  flow(width: 1.0, background: i.odd? ? 0 : palette(:dark_5, 0xaa)) do
+                    stack(fill: true, margin_right: HALF_PADDING) do
+                      inscription player.name, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.name
+                    end
+                    stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                      inscription player.score, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.score
+                    end
+                    stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                      inscription player.kills, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.kills
+                    end
+                    stack(width: 1 / 5.0, margin_right: HALF_PADDING) do
+                      inscription player.deaths, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.deaths
+                    end
+                    # stack(width: 1 / 8.0, margin_right: HALF_PADDING) do
+                    #   inscription player.ping, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.ping
+                    # end
+                    # stack(width: 1 / 5.0) do
+                    #   inscription player.time, font: FONT_MONO, width: 1.0, text_wrap: :none, tip: player.time
+                    # end
+                  end
+                end
+              end
+            end
           end
         end
       end

@@ -31,6 +31,31 @@ module W3DHubLauncher
       end
     end
 
+    # Get them rounded corners!
+    def post_process_map_preview_image(path, target_width: 320, target_height: 180)
+      image = Gosu::Image.new(path)
+
+      nine_slice = CyberarmEngine::BackgroundNineSlice.new(
+        image_path: NINE_SLICE_ROUNDED,
+        mode: :stretch,
+        width: target_width,
+        height: target_height,
+        left: NINE_SLICE_EDGE,
+        right: NINE_SLICE_EDGE,
+        top: NINE_SLICE_EDGE,
+        bottom: NINE_SLICE_EDGE,
+        render_mode: :multiply
+      )
+
+      composite = Gosu.render(target_width, target_height) do
+        image_scale = [target_width / image.width.to_f, target_height / image.height.to_f].max
+        image.draw_rot(target_width / 2, target_height / 2, 0, 0, 0.5, 0.5, image_scale, image_scale)
+        nine_slice.draw
+      end
+
+      composite.save(path)
+    end
+
     def palette(color, alpha = 255)
       W3DHubLauncher.palette(color, alpha)
     end
