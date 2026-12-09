@@ -38,6 +38,7 @@ require_relative "lib/theme"
 require_relative "lib/forms/settings_form"
 require_relative "lib/pages/games"
 require_relative "lib/pages/server_browser"
+require_relative "lib/pages/developer_tools"
 require_relative "lib/pages/boot/terms"
 require_relative "lib/pages/boot/initial_setup"
 require_relative "lib/pages/boot/start_up"
@@ -84,6 +85,8 @@ require_relative "lib/worker/tasks/move_application"
 module W3DHubLauncher
   FLATPAK_CONTAINER = ENV["container"] =~ /\Aflatpak\z/i
   BACKGROUND_WORKER = ARGV.find { |s| s == "--background-worker" }
+  DEVELOPER_MODE = ARGV.find { |s| s == "--developer" }
+  DEBUG = ARGV.find { |s| s == "--debug" }
 
   MemCache = {}
 

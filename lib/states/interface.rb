@@ -37,6 +37,7 @@ module W3DHubLauncher
                   flow(width: 1.0, fill: true) do
                     link("GAMES",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::Games) }
                     link("SERVERS",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::ServerBrowser) }
+                    link("DEVELOPER TOOLS",height: 1.0, text_v_align: :center, font: FONT_BLACK, margin_left: PADDING) { page(Page::DeveloperTools) } if DEVELOPER_MODE
                     stack(fill: true)
                     stack(v_align: :center) do
                       button safe_get_image("#{ROOT_PATH}/media/icons/import.png"), height: 40, padding_left: QUARTER_PADDING, padding_right: QUARTER_PADDING, tip: "Downloads" do |img|
