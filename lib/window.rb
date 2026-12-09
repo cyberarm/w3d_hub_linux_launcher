@@ -3,12 +3,15 @@ module W3DHubLauncher
     DEFAULT_UPDATE_INTERVAL_MS = 1000.0 / 60 # ticks per seconds
     BACKGROUND_UPDATE_INTERVAL_MS = 1000.0 / 10 # ticks per seconds
 
+    attr_accessor :offline_mode
+
     def setup
       self.show_cursor = true
       self.caption = format("%s | v%s (%s)", NAME, VERSION, VERSION_NAME) # "Cyberarm's W3D Hub Linux Launcher | v2.0.0 alpha"
       self.update_interval = DEFAULT_UPDATE_INTERVAL_MS
 
       @main_thread_queue = []
+      @offline_mode = false
 
       CyberarmEngine::EventBus.subscribe("game_server_pings", self) do |payload|
         MemCache[:game_server_pings] = payload
@@ -86,6 +89,14 @@ module W3DHubLauncher
 
     def add_to_queue(block)
       @main_thread_queue << block
+    end
+
+    def offline_mode!
+      @offline_mode = true
+    end
+
+    def offline_mode?
+      @offline_mode
     end
   end
 end

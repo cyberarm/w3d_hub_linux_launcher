@@ -69,8 +69,13 @@ module W3DHubLauncher
                 caption "DNS Resolution <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                 next_step
               else
-                caption "DNS Resolution <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
-                caption "Failed to resolve: #{result.error}", color: palette(:red_5), margin_left: LARGE_PADDING * 2
+                caption "DNS Resolution <c=#{palette(:orange_3).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                caption "Failed to resolve: #{result.error}", color: palette(:orange_3), margin_left: LARGE_PADDING * 2
+                caption "Trying to continue in offline mode...", color: palette(:orange_3), margin_left: LARGE_PADDING
+
+                window.offline_mode!
+
+                next_step
               end
             end
           end
@@ -79,6 +84,12 @@ module W3DHubLauncher
         def step_launcher_update
           @initialization_container.append do
             tagline "Checking for updates..."
+            if window.offline_mode?
+              caption "Offline. Skipping...", margin_left: LARGE_PADDING, color: palette(:orange_3)
+              next_step
+
+              return
+            end
           end
 
           Worker::Api.fetch_url("https://api.github.com/repos/cyberarm/w3d_hub_linux_launcher/releases/latest") do |result|
@@ -94,7 +105,7 @@ module W3DHubLauncher
               end
             else
               @initialization_container.append do
-                caption "Fetch latest launcher version <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                caption "Fetch latest launcher version <c=#{palette(:red_2).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
               end
             end
 
@@ -105,11 +116,14 @@ module W3DHubLauncher
         def step_server_list
           @initialization_container.append do
             tagline "Requesting server listing..."
+            if window.offline_mode?
+              caption "Offline. Trying to load cached game server list...", margin_left: LARGE_PADDING, color: palette(:orange_3)
+            end
           end
 
           counter = 0
           every(1000) do |timer|
-            if !MemCache[:servers].nil? || counter >= 5
+            if !MemCache[:servers].nil? || counter >= 5 || window.offline_mode?
               @initialization_container.append do
                 if MemCache[:servers]
                   caption "Received #{MemCache[:servers].size} servers <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
@@ -140,6 +154,12 @@ module W3DHubLauncher
           if account.access_token_expiration_time < Time.now || (account.access_token_expiration_time - Time.now) < 60 * 60 * 6 # expiring in 6 hours
             @initialization_container.append do
               tagline "Updating account information..."
+              if window.offline_mode?
+                caption "Offline. Skipping...", margin_left: LARGE_PADDING, color: palette(:orange_3)
+                next_step
+
+                return
+              end
             end
 
             Worker::Api.refresh_user_login(account.refresh_token) do |result|
@@ -157,7 +177,7 @@ module W3DHubLauncher
                     next_step
                   else
                     @initialization_container.append do
-                      caption "Refresh session <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                      caption "Refresh session <c=#{palette(:red_2).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                     end
                     MemCache[:account_session_expired] = true
 
@@ -166,7 +186,7 @@ module W3DHubLauncher
                 end
               else
                 @initialization_container.append do
-                  caption "Refresh session <c=#{palette(:red_5).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                  caption "Refresh session <c=#{palette(:red_2).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                 end
                 MemCache[:account_session_expired] = true
 
@@ -181,11 +201,16 @@ module W3DHubLauncher
         def step_fetch_applications
           @initialization_container.append do
             tagline "Requesting application listing..."
+            if window.offline_mode?
+              caption "Offline. Trying to load cached applications list...", margin_left: LARGE_PADDING, color: palette(:orange_3)
+            end
           end
+
+          applications_cache_path = "#{CACHE_PATH}/applications.json"
 
           Worker::Api.applications do |result|
             if result.okay?
-              File.write("#{CACHE_PATH}/applications.json", result.data)
+              File.write(applications_cache_path, result.data)
               hash = JSON.parse(result.data)
               applications = hash["applications"]&.map { |app| W3DHubLauncher::Worker::Api::Application.new(app) } || []
 
@@ -198,7 +223,17 @@ module W3DHubLauncher
               next_step
             else
               @initialization_container.append do
-                caption "A fatal error occurred while getting application data.", margin_left: LARGE_PADDING, color: palette(:red_5)
+                if File.exist?(applications_cache_path) && File.size(applications_cache_path).positive?
+                  hash = JSON.parse(File.read(applications_cache_path))
+                  applications = hash["applications"]&.map { |app| W3DHubLauncher::Worker::Api::Application.new(app) } || []
+
+                  MemCache[:applications] = applications
+
+                  caption "Loaded #{MemCache[:applications].select(&:game?).size} applications <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
+                  next_step
+                else
+                  caption "A fatal error occurred while getting application data.", margin_left: LARGE_PADDING, color: palette(:red_2)
+                end
               end
             end
           end

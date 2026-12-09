@@ -10,6 +10,10 @@ module W3DHubLauncher
         @background_image_container = stack(width: 1.0, height: 1.0, background_image: safe_get_image("#{ROOT_PATH}/media/background.png"), background_image_mode: :fill) do
           # root container - background image tint
           stack(width: 1.0, height: 1.0, background: ALPHA_BLACK) do
+            @offline_mode_status_container = flow(width: 1.0, visible: window.offline_mode?) do
+              inscription "Uplink error: Offline", font: FONT_MONO, color: palette(:orange_3), width: 1.0, text_align: :center
+            end
+
             # content container
             stack(width: 1.0, fill: true, margin: PADDING) do
               # header bar container

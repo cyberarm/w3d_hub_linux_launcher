@@ -129,6 +129,18 @@ module W3DHubLauncher
     end
 
     def game_server_hub_websocket
+      cached_game_servers_path = "#{CACHE_PATH}/game_servers.json"
+      # Eager load cached game servers
+      if File.exist?(cached_game_servers_path) && File.size(cached_game_servers_path).positive?
+        json = File.read(cached_game_servers_path)
+        result = W3DHubLauncher.parse_json(json)
+
+        if result.okay?
+          @game_servers = result.data.map { |server| Worker::Api::GameServer.new(server) }
+          broadcast(:game_server_list, data: result.data)
+        end
+      end
+
       WebSocketClient.new.connect("wss://gsh.w3d.cyberarm.dev/api/websocket") do |websocket|
         websocket.on(:open) do
           # puts "CONNECTED"
@@ -149,6 +161,8 @@ module W3DHubLauncher
           when "server_list"
             @game_servers = hash["data"].map { |server| Worker::Api::GameServer.new(server) }
             broadcast(:game_server_list, data: hash["data"])
+
+            File.write(cached_game_servers_path, hash["data"].to_json)
 
           when "server_added", "server_updated"
             existing_game_server = @game_servers.find { |s| s.id == hash["data"]["id"] }

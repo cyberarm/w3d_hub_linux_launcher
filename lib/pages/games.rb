@@ -157,10 +157,18 @@ module W3DHubLauncher
         end
 
         app_id = @current_app.id
+        cached_events_path = "#{CACHE_PATH}/events_#{app_id}.json"
         unless MemCache[:"events_#{app_id}"]
+          # Eager load cached events, we'll replace it later
+          if File.exist?(cached_events_path) && File.size(cached_events_path).positive?
+            MemCache[:"events_#{app_id}"] = JSON.parse(File.read(cached_events_path))&.map { |item| Worker::Api::ServerEvent.new(item) } || []
+
+            populate_game_event if app_id == @current_app.id
+          end
+
           Worker::Api.events(app_id) do |result|
             if result.okay?
-              File.write("#{CACHE_PATH}/events_#{app_id}.json", result.data)
+              File.write(cached_events_path, result.data)
               MemCache[:"events_#{app_id}"] = JSON.parse(result.data)&.map { |item| Worker::Api::ServerEvent.new(item) } || []
 
               populate_game_event if app_id == @current_app.id
@@ -168,10 +176,19 @@ module W3DHubLauncher
           end
         end
 
+        cached_news_path = "#{CACHE_PATH}/news_#{app_id}.json"
+
         unless MemCache[:"news_#{app_id}"]
+          # Eager load cached news, we'll replace it later
+          if File.exist?(cached_news_path) && File.size(cached_news_path).positive?
+            MemCache[:"news_#{app_id}"] = JSON.parse(File.read(cached_news_path))["news"]&.map { |item| Worker::Api::NewsItem.new(item) } || []
+
+            populate_game_news if app_id == @current_app.id
+          end
+
           Worker::Api.news(app_id) do |result|
             if result.okay?
-              File.write("#{CACHE_PATH}/news_#{app_id}.json", result.data)
+              File.write(cached_news_path, result.data)
               MemCache[:"news_#{app_id}"] = JSON.parse(result.data)["news"]&.map { |item| Worker::Api::NewsItem.new(item) } || []
 
               populate_game_news if app_id == @current_app.id
