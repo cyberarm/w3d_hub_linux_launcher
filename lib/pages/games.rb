@@ -52,6 +52,8 @@ module W3DHubLauncher
         @parent.hide_battleview_panel
 
         CyberarmEngine::EventBus.unsubscribe("application_changed", self)
+
+        @interface_state.background_image_container.background_image = safe_get_image("#{ROOT_PATH}/media/background.png")
       end
 
       def populate_game_content_container
