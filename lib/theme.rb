@@ -281,6 +281,10 @@ module W3DHubLauncher
       background_nine_slice: NINE_SLICE_ROUNDED,
       background_nine_slice_from_edge: NINE_SLICE_EDGE,
       background_nine_slice_color: ALPHA_BLACK
+    },
+    nine_slice_background: {
+      background_nine_slice: NINE_SLICE_ROUNDED,
+      background_nine_slice_from_edge: NINE_SLICE_EDGE
     }
   }
 
