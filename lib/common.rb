@@ -23,4 +23,30 @@ module W3DHubLauncher
   def self.format_size_number(i)
     format("%0.2f", i)
   end
+
+  def self.parse_json(string)
+    result = CyberarmEngine::Result.new
+
+    begin
+      result.data = JSON.parse(string)
+    rescue => e
+      result.error = e
+    end
+
+    result
+  end
+
+  def self.dump_json(object)
+    result = CyberarmEngine::Result.new
+
+    begin
+      raise "Cannot convert a string to JSON" if object.is_a?(String)
+
+      result.data = JSON.pretty_generate(object)
+    rescue => e
+      result.error = e
+    end
+
+    result
+  end
 end
