@@ -155,7 +155,12 @@ module W3DHubLauncher
 
         widget(tag: :"server_#{server.id}", width: 1.0, height: 56 + PADDING, padding_top: HALF_PADDING, padding_bottom: HALF_PADDING, margin_bottom: HALF_PADDING, background_nine_slice: NINE_SLICE_ROUNDED, background_nine_slice_from_edge: NINE_SLICE_EDGE, background_nine_slice_color: server.channel != "testing" ? ALPHA_GRAY : palette(:orange_5, 0xaa), hover: { background_nine_slice_color: palette(:dark_2) } , active: { background_nine_slice_color: palette(:dark_2, 0xaa) }) do |w|
           # app icon container
-          image(safe_get_image("#{CACHE_PATH}/icon_#{app.id}.png"), tip: app.name, width: 56, height: 1.0, margin_left: HALF_PADDING)
+          flow(background_image: safe_get_image("#{CACHE_PATH}/icon_#{app.id}.png"), tip: app.name, width: 56, height: 1.0, margin_left: HALF_PADDING) do
+            if server.password?
+              flow(fill: true)
+              image(safe_get_image("#{ROOT_PATH}/media/icons/locked.png"), tip: app.name, margin_top: PADDING, height: 1.0, color: palette(:orange_3, 0xee))
+            end
+          end
 
           # server name, region, and times container
           stack(fill: true, height: 1.0, margin_left: HALF_PADDING) do
