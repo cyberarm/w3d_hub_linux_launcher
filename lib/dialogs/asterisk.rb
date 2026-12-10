@@ -12,7 +12,7 @@ module W3DHubLauncher
           stack(style_class: [:dialog_container]) do
             subtitle "Server Profile:"
             flow(width: 1.0) do
-              list_box items: [ "W3D HUB" ], fill: true, margin_right: HALF_PADDING, **CTA_BUTTON_THEME
+              list_box items: [ "W3D HUB" ], fill: true, margin_right: HALF_PADDING
 
               button safe_get_image("#{ROOT_PATH}/media/icons/plus.png"), background_nine_slice: NINE_SLICE_ROUNDED_LEFT
               button safe_get_image("#{ROOT_PATH}/media/icons/minus.png"), background_nine_slice: NINE_SLICE_SQUARE, enabled: false
