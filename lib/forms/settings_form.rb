@@ -17,7 +17,7 @@ module W3DHubLauncher
             tagline "Launcher package cache directory", height: 1.0, text_v_align: :center
             @launcher_package_cache_directory = edit_line settings&.preferences&.launcher_package_cache_directory || DEFAULT_PACKAGE_CACHE_PATH, fill: true
             button "Browse..." do
-              Gosu.choose_file do |result|
+              Gosu.choose_folder do |result|
                 pp result
               end
             end
@@ -28,7 +28,7 @@ module W3DHubLauncher
             tagline "Application installation directory", height: 1.0, text_v_align: :center
             @application_installation_directory = edit_line settings&.preferences&.application_installation_directory || DEFAULT_APPLICATIONS_PATH, fill: true
             button "Browse..." do
-              Gosu.choose_file do |result|
+              Gosu.choose_folder do |result|
                 pp result
               end
             end
@@ -39,7 +39,7 @@ module W3DHubLauncher
             tagline "Wine prefix path", height: 1.0, text_v_align: :center
             @wine_prefix_path = edit_line settings&.preferences&.wine_prefix_path || "", fill: true
             button "Browse..." do
-              Gosu.choose_file do |result|
+              Gosu.choose_folder do |result|
                 pp result
               end
             end
