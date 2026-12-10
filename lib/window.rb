@@ -57,6 +57,22 @@ module W3DHubLauncher
         # SDL.ShowNotification(NAME, "Application Changed Event", nil, nil, 0) #(payload["application"]["name"], payload["state"])
       end
 
+      CyberarmEngine::EventBus.subscribe("application_running") do |payload|
+        MemCache[:running_applications] ||= []
+        application = MemCache[:running_applications].find { |app| app.id == payload[:application].id && app.channel == payload[:application].channel }
+
+        case payload[:state]
+        when :running
+          MemCache[:running_applications] << payload[:application]
+        when :closed
+          MemCache[:running_applications].delete(application)
+        when :crashed
+          MemCache[:running_applications].delete(application)
+
+          # TODO: Prompt user for permission to upload crash dumps, if present.
+        end
+      end
+
       push_state(States::Boot)
       # push_state(States::Interface)
     end

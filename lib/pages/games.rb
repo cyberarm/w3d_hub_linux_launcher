@@ -43,14 +43,19 @@ module W3DHubLauncher
 
         CyberarmEngine::EventBus.subscribe("application_changed") do |hash|
           if @current_app&.id == hash[:application].id && @current_channel&.id == hash[:application].channel
-            populate_game_info
+            on_main_thread(-> { populate_game_info })
           end
+        end
+
+        CyberarmEngine::EventBus.subscribe("application_running") do |hash|
+          on_main_thread(-> { populate_game_info })
         end
       end
 
       def blur
         @parent.hide_battleview_panel
 
+        CyberarmEngine::EventBus.unsubscribe("application_running", self)
         CyberarmEngine::EventBus.unsubscribe("application_changed", self)
 
         @interface_state.background_image_container.background_image = safe_get_image("#{ROOT_PATH}/media/background.png")
@@ -219,6 +224,7 @@ module W3DHubLauncher
 
       def populate_game_info
         application = MemCache[:settings].application_installed?(@current_app, @current_channel)
+        application_running = MemCache[:running_applications]&.size&.positive?
         # pp application
         app_id = @current_app.id
         cache_path = "#{CACHE_PATH}/background_#{@current_app.id}.png"
@@ -266,7 +272,7 @@ module W3DHubLauncher
                   end
                 end
               else
-                button "JOIN", tip: "Join most populated or lowest ping server", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME do |btn|
+                button "JOIN", enabled: !application_running, tip: "Join most populated or lowest ping server", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME do |btn|
                   server = ApplicationHelper.play_now_server(application)
 
                   if server
@@ -277,11 +283,11 @@ module W3DHubLauncher
                 end
               end
 
-              button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), tip: "Single player", height: 1.0, background_nine_slice: NINE_SLICE_SQUARE, **CTA_BUTTON_THEME do
+              button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), enabled: !application_running, tip: "Single player", height: 1.0, background_nine_slice: NINE_SLICE_SQUARE, **CTA_BUTTON_THEME do
                 ApplicationHelper.run(application)
               end
 
-              button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), tip: "Options", height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
+              button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), enabled: !application_running, tip: "Options", height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
                 menu(parent: btn) do
                   menu_item("v#{application.version}", enabled: false, disabled: { color: palette(:light_1, 0xdd) }, tip: "Installed application version")
                   stack(width: 1.0, height: 2, background: palette(:light_4))

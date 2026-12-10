@@ -31,12 +31,23 @@ module W3DHubLauncher
       end
       # env["DXVK_HUD"] = "full"
 
-      pid = Process.spawn(
-        env,
-        "#{flatpak_spawn_command(env)}#{wine_command(app)}\"#{exe_path}\" -launcher #{args.join(' ')}"
-      )
+      command = "#{flatpak_spawn_command(env)}#{wine_command(app)}\"#{exe_path}\""
+      args.unshift("-launcher")
+      command += " #{args.join(' ')}"
 
-      Process.detach(pid)
+      Thread.new do
+        Open3.popen3(env, command) do |stdin, stdout, stderr, wait_thread|
+          announce_application_running(app, :running)
+
+          wait_thread.join
+
+          if wait_thread.value.success?
+            announce_application_running(app, :closed)
+          else
+            announce_application_running(app, :crashed)
+          end
+        end
+      end
     end
 
     def self.join_server(app, server, password: nil, token: nil, multi: false)
@@ -78,8 +89,14 @@ module W3DHubLauncher
       found_server
     end
 
+    # Installation state changes
     def self.announce_application_changed(application, state)
       CyberarmEngine::EventBus.publish("application_changed", { application: application, state: state })
+    end
+
+    # Runtime state changes
+    def self.announce_application_running(application, state)
+      CyberarmEngine::EventBus.publish("application_running", { application: application, state: state })
     end
   end
 end
