@@ -550,6 +550,10 @@ module W3DHubLauncher
         result.error = e
       end
 
+      if @settings&.account&.signed_in?
+        @w3dhub_api.access_token = @settings.account.access_token
+      end
+
       deliver_response(result, query)
     end
 
