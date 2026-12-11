@@ -6,6 +6,33 @@ module W3DHubLauncher
       def setup
         super
 
+        if MemCache[:account_session_expired]
+          # FIXME: delelte this after a successful re-sign in
+          # MemCache.delete(:account_session_expired)
+
+          after(500) do
+            case MemCache[:account_session_expired]
+            when :expired
+              dialog(
+                Dialog::Confirm,
+                title: "Sign In Again?",
+                message: "Your session has expired.",
+                accept_label: "Continue",
+                cancel_label: "Close",
+                accept_callback: -> { dialog(Dialog::Account) }
+              )
+            when :backend
+              dialog(
+                Dialog::Alert,
+                title: "Failed To Refresh Session",
+                message: "The authentication service might not be accessible.\n\n"\
+                         "An attempt to automatically refresh the session failed.\n\n"\
+                         "You might not be able to access some games or servers."
+              )
+            end
+          end
+        end
+
         # root container - background image
         @background_image_container = stack(width: 1.0, height: 1.0, background_image: safe_get_image("#{ROOT_PATH}/media/background.png"), background_image_mode: :fill) do
           # root container - background image tint
