@@ -151,7 +151,7 @@ module W3DHubLauncher
           end
 
           # Expired or expiring session refresh immediately
-          if account.access_token_expiration_time < Time.now || (account.access_token_expiration_time - Time.now) < 60 * 60 * 6 # expiring in 6 hours
+          if account.access_token_expiration_time < Time.now || (account.access_token_expiration_time - Time.now) < 60 * 60 * 4 # expiring in 4 hours
             @initialization_container.append do
               tagline "Updating account information..."
               if window.offline_mode?
@@ -173,22 +173,21 @@ module W3DHubLauncher
                     @initialization_container.append do
                       caption "Refresh session <c=#{palette(:green_3).to_s(16)}>OK</c>", margin_left: LARGE_PADDING
                     end
-
-                    next_step
                   else
                     @initialization_container.append do
                       caption "Refresh session <c=#{palette(:red_2).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                     end
-                    MemCache[:account_session_expired] = true
-
-                    next_step
                   end
+
+                  next_step
                 end
               else
                 @initialization_container.append do
-                  caption "Refresh session <c=#{palette(:red_2).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
+                  caption "Refresh session <c=#{palette(:orange_3).to_s(16)}>FAILED</c>", margin_left: LARGE_PADDING
                 end
-                MemCache[:account_session_expired] = true
+
+                # Did we _actually_ fail to refresh the token or was the backend inaccessible?
+                MemCache[:account_session_expired] = result.error == "login-failed" ? :expired : :backend
 
                 next_step
               end

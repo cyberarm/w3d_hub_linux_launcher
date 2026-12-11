@@ -224,7 +224,8 @@ module W3DHubLauncher
 
       def populate_game_info
         application = MemCache[:settings].application_installed?(@current_app, @current_channel)
-        application_running = MemCache[:running_applications]&.size&.positive?
+        application_running = MemCache[:running_applications]&.first
+        application_running_is_current_app = MemCache[:running_applications]&.find { |a| a.id == @current_app.id && a.channel == @current_channel.id } || false
         # pp application
         app_id = @current_app.id
         cache_path = "#{CACHE_PATH}/background_#{@current_app.id}.png"
@@ -272,61 +273,80 @@ module W3DHubLauncher
                   end
                 end
               else
-                button "JOIN", enabled: !application_running, tip: "Join most populated or lowest ping server", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME do |btn|
-                  server = ApplicationHelper.play_now_server(application)
+                if application_running_is_current_app
+                  button "RUNNING", enabled: false, fill: true, height: 1.0, **CTA_BUTTON_THEME
+                elsif application_running
+                  tip_message = "#{W3DHubLauncher.manifest_application(application_running.id)&.name} (#{W3DHubLauncher.manifest_channel(application_running.id, application_running.channel)&.name}) is already running"
+                  button "BUSY", tip: tip_message, enabled: false, fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME
+                else
+                  button "JOIN", tip: "Join most populated or lowest ping server", fill: true, height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_LEFT, **CTA_BUTTON_THEME do |btn|
+                    server = ApplicationHelper.play_now_server(application)
 
-                  if server
-                    dialog(Dialog::Server, application: application, server: server)
-                  else
-                    puts "No server available."
+                    if server
+                      dialog(Dialog::Server, application: application, server: server)
+                    else
+                      puts "No server available."
+                    end
                   end
                 end
               end
 
-              button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), enabled: !application_running, tip: "Single player", height: 1.0, background_nine_slice: NINE_SLICE_SQUARE, **CTA_BUTTON_THEME do
-                ApplicationHelper.run(application)
+              unless application_running
+                button safe_get_image("#{ROOT_PATH}/media/icons/singleplayer.png"), tip: "Single player", height: 1.0, background_nine_slice: NINE_SLICE_SQUARE, **CTA_BUTTON_THEME do
+                  ApplicationHelper.run(application)
+                end
               end
 
-              button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), enabled: !application_running, tip: "Options", height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
-                menu(parent: btn) do
-                  menu_item("v#{application.version}", enabled: false, disabled: { color: palette(:light_1, 0xdd) }, tip: "Installed application version")
-                  stack(width: 1.0, height: 2, background: palette(:light_4))
-                  menu_item("Installation Folder", tip: "Open application installation folder:\n#{application.installation_path}") do
-                    SDL.OpenURL("file://#{application.installation_path}")
-                  end
-                  menu_item("Screenshots Folder", tip: "Open application installation folder:\n#{Dir.home}/Documents/W3D Hub/#{application.id}-#{application.channel}/Screenshots")
-                  stack(width: 1.0, height: 2, background: palette(:light_4))
-                  menu_item("Application Settings", tip: "Edit application launch options") do
-                    dialog(Dialog::ApplicationSettings, application: application, app: @current_app)
-                  end
-                  if @current_app.servicable?
-                    menu_item("Repair Installation", tip: "Attempt to fix and repair installation") do
-                      Worker::Api.repair_application(@current_app.id, @current_channel.id) do |result, status|
-                        handle_task_update(result, status)
+              unless application_running_is_current_app
+                button safe_get_image("#{ROOT_PATH}/media/icons/gear.png"), tip: "Options", height: 1.0, background_nine_slice: NINE_SLICE_ROUNDED_RIGHT, **CTA_BUTTON_THEME do |btn|
+                  menu(parent: btn) do
+                    menu_item("v#{application.version}", enabled: false, disabled: { color: palette(:light_1, 0xdd) }, tip: "Installed application version")
+                    stack(width: 1.0, height: 2, background: palette(:light_4))
+                    menu_item("Installation Folder", tip: "Open application installation folder:\n#{application.installation_path}") do
+                      SDL.OpenURL("file://#{application.installation_path}")
+                    end
+                    menu_item("Screenshots Folder", tip: "Open application installation folder:\n#{Dir.home}/Documents/W3D Hub/#{application.id}-#{application.channel}/Screenshots")
+                    stack(width: 1.0, height: 2, background: palette(:light_4))
+                    menu_item("Application Settings", tip: "Edit application launch options") do
+                      dialog(Dialog::ApplicationSettings, application: application, app: @current_app)
+                    end
+                    if @current_app.servicable?
+                      menu_item("Repair Installation", tip: "Attempt to fix and repair installation") do
+                        Worker::Api.repair_application(@current_app.id, @current_channel.id) do |result, status|
+                          handle_task_update(result, status)
+                        end
+                      end
+                      menu_item("Check for Updates", tip: "Manually check for application updates")
+                    end
+                    stack(width: 1.0, height: 2, background: palette(:light_4))
+                    if @current_app.servicable?
+                      menu_item("Move Installation", tip: "Move application installation to a different directory or disk", enabled: false) do
+                        dialog(Dialog::MoveApplication, application: application, app: @current_app, channel: @current_channel, context: self)
                       end
                     end
-                    menu_item("Check for Updates", tip: "Manually check for application updates")
-                  end
-                  stack(width: 1.0, height: 2, background: palette(:light_4))
-                  if @current_app.servicable?
-                    menu_item("Move Installation", tip: "Move application installation to a different directory or disk", enabled: false) do
-                      dialog(Dialog::MoveApplication, application: application, app: @current_app, channel: @current_channel, context: self)
+                    menu_item("Unlink Installation", tip: "The application will be removed from the launcher\nbut the application's files will not be touched") do
+                      dialog(
+                        Dialog::Confirm,
+                        title: "Unlink Application",
+                        message: "#{@current_app.name} (#{@current_channel.name}) will be removed from the launcher, but the files will not be touched.",
+                        accept_label: "Unlink",
+                        accept_callback: -> {
+                          Worker::Api.unlink_application(@current_app.id, @current_channel.id) do |result, status|
+                            if result.okay?
+                              MemCache[:settings] = Worker::Api::Settings.new(JSON.parse(result.data))
+                              populate_game_info
+                            end
+                          end
+                        }
+                      )
                     end
-                  end
-                  menu_item("Unlink Installation", tip: "The application will be removed from the launcher\nbut the application's files will not be touched") do
-                    Worker::Api.unlink_application(@current_app.id, @current_channel.id) do |result, status|
-                      if result.okay?
-                        MemCache[:settings] = Worker::Api::Settings.new(JSON.parse(result.data))
-                        populate_game_info
+                    if @current_app.servicable?
+                      menu_item("Uninstall Application", tip: "Uninstall application and delete files") do |btn|
+                        dialog(Dialog::UninstallApplication, application: application, app: @current_app, channel: @current_channel, context: self)
                       end
                     end
-                  end
-                  if @current_app.servicable?
-                    menu_item("Uninstall Application", tip: "Uninstall application and delete files") do |btn|
-                      dialog(Dialog::UninstallApplication, application: application, app: @current_app, channel: @current_channel, context: self)
-                    end
-                  end
-                end.show
+                  end.show
+                end
               end
             elsif @current_app.servicable?
               # pp @current_app
