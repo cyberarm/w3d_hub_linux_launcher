@@ -49,4 +49,12 @@ module W3DHubLauncher
 
     result
   end
+
+  def self.manifest_application(app_id)
+    MemCache[:applications]&.find { |a| a.id == app_id }
+  end
+
+  def self.manifest_channel(app_id, channel_id)
+    MemCache[:applications]&.find { |a| a.id == app_id }&.channels&.find { |c| c.id == channel_id }
+  end
 end
