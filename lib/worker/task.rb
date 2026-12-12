@@ -1,7 +1,7 @@
 module W3DHubLauncher
   class Task
     # ignore *.meta and paths.ini files
-    IGNORED_FILES = [/\A.+\.meta\z/i, /\A.+\/paths\.ini\z/i].freeze
+    IGNORED_FILES = [/\A.+\.meta\z/i, /\A.+\/paths\.ini\z/i, /(\/|\\)ttfs(\/|\\)packages\.dat\z/i].freeze
 
     STAGE_FETCH_MANIFEST = 1
     STAGE_VERIFY_FILES = 2
@@ -20,7 +20,7 @@ module W3DHubLauncher
       @channel = channel
       @installed_version = installed_version
       @target_version = target_version
-      @installation_directory = installation_path
+      @installation_directory = installation_path&.gsub(TRAILING_SLASHES, "")
 
       pp self
 
@@ -60,7 +60,7 @@ module W3DHubLauncher
 
       @worker = worker
 
-      @installation_directory ||= application_target_installation_directory
+      @installation_directory ||= application_target_installation_directory&.gsub(TRAILING_SLASHES, "")
 
       update_stage_progress(label: "Starting...", fraction: 0.0)
 
@@ -197,6 +197,8 @@ module W3DHubLauncher
           puts "  failed verification:#{file.version}"
         end
       end
+
+      @verification_data.save
 
       update_stage_progress(label: "Verified files.", fraction: 1.0)
 
@@ -365,6 +367,8 @@ module W3DHubLauncher
 
         processed_packages[package_path] = manifest_file
       end
+
+      @verification_data.save
     end
 
     def remove_deleted_files
@@ -382,6 +386,8 @@ module W3DHubLauncher
           remove_from_file_index(file_path)
         end
       end
+
+      @verification_data.save
     end
 
     def write_paths_ini

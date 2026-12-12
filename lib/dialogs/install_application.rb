@@ -23,7 +23,7 @@ module W3DHubLauncher
                   pp file_list
 
                   unless file_list.empty?
-                    @path_input.value = file_list.first
+                    @path_input.value = file_list.first.gsub(TRAILING_SLASHES, "")
                   end
                 end
               end

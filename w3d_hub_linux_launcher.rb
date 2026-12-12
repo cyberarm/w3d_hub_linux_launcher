@@ -85,13 +85,6 @@ require_relative "lib/worker/tasks/update_application"
 require_relative "lib/worker/tasks/move_application"
 
 module W3DHubLauncher
-  FLATPAK_CONTAINER = ENV["container"] =~ /\Aflatpak\z/i
-  BACKGROUND_WORKER = ARGV.find { |s| s == "--background-worker" }
-  DEVELOPER_MODE = ARGV.find { |s| s == "--developer" }
-  DEBUG = ARGV.find { |s| s == "--debug" }
-
-  MemCache = {}
-
   if BACKGROUND_WORKER
     W3DHubLauncher::Worker.new.listen
   else

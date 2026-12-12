@@ -61,14 +61,12 @@ module W3DHubLauncher
           )
 
           @data[key] = data
-          save
 
           data
         end
 
         def delete(key)
           data = @data.delete(key)
-          save
 
           data
         end

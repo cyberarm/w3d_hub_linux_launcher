@@ -10,4 +10,13 @@ module W3DHubLauncher
 
   IPC_PATH = "/tmp/w3dhub_linux_launcher.sock"
   USER_AGENT = "#{NAME} v#{VERSION}".freeze
+
+  TRAILING_SLASHES = /[\\|\/]+\z/
+
+  FLATPAK_CONTAINER = ENV["container"] =~ /\Aflatpak\z/i
+  BACKGROUND_WORKER = ARGV.find { |s| s == "--background-worker" }
+  DEVELOPER_MODE = ARGV.find { |s| s == "--developer" }
+  DEBUG = ARGV.find { |s| s == "--debug" }
+
+  MemCache = {}
 end
