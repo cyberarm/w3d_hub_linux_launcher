@@ -8,3 +8,4 @@ data/logs/*
 !data/logs/.gitkeep
 _*.*
 *.log
+debug.txt

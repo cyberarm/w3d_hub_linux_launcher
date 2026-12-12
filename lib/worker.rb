@@ -54,7 +54,7 @@ module W3DHubLauncher
       @_intern_stderr = $stderr
 
       # FIXME: use logger
-      $stdout = StringIO.new
+      $stdout = FLATPAK_CONTAINER ? StringIO.new : File.open("debug.txt", "w")
 
       init_server
     end
